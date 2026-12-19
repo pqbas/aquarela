@@ -1,32 +1,17 @@
 """The folders Aquarela creates for its projects, under the projects root."""
 
 import os
-import re
 from pathlib import Path
 
 from send2trash import send2trash
 
 from aquarela.domain.errors import StorageError
-
-MAX_LENGTH = 100
-UNSAFE = re.compile(r'[/\\:*?"<>|\x00-\x1f\x7f]')
-RESERVED = {"con", "prn", "aux", "nul"} | {
-    f"{kind}{n}" for kind in ("com", "lpt") for n in range(1, 10)
-}
+from aquarela.domain.files import folder_name
 
 
 def projects_root() -> Path:
     """`AQUARELA_PROJECTS_DIR`, or `~/aquarela`, as an absolute path."""
     return Path(os.environ.get("AQUARELA_PROJECTS_DIR") or "~/aquarela").expanduser()
-
-
-def folder_name(name: str) -> str:
-    """A folder name that is safe on every system, following `docs/api.md`."""
-    safe = UNSAFE.sub("-", name).strip(". ")
-    safe = safe[:MAX_LENGTH].strip(". ")
-    if not safe or safe.split(".", 1)[0].rstrip(" ").lower() in RESERVED:
-        return "project"
-    return safe
 
 
 def create_folder(name: str) -> Path:

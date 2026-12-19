@@ -1,16 +1,10 @@
-"""Rules for image files added from the app: limits, names and formats."""
+"""Reading the size of image files added from the app."""
 
-import os
-import unicodedata
 import warnings
-from dataclasses import dataclass
 from typing import BinaryIO
 
 from PIL import Image
 
-from aquarela.folders import RESERVED, UNSAFE
-
-MAX_STEM = 100
 PIXEL_LIMIT = 178_956_970
 EXTENSIONS = {
     "JPEG": {"jpg", "jpeg"},
@@ -20,39 +14,6 @@ EXTENSIONS = {
 }
 TURNED = {5, 6, 7, 8}  # EXIF orientations that turn the image by 90 degrees
 ORIENTATION = 0x0112
-
-
-@dataclass(frozen=True)
-class Limits:
-    files: int
-    bytes: int
-
-
-def limits_from_env() -> Limits:
-    """`AQUARELA_MAX_UPLOAD_FILES` and `AQUARELA_MAX_UPLOAD_BYTES`, for tests."""
-    return Limits(
-        files=int(os.environ.get("AQUARELA_MAX_UPLOAD_FILES") or 100),
-        bytes=int(os.environ.get("AQUARELA_MAX_UPLOAD_BYTES") or 104_857_600),
-    )
-
-
-def clean_name(sent: str) -> str | None:
-    """The stored name of a sent file name, or `None` when it has no extension."""
-    name = sent.replace("\\", "/").rsplit("/", 1)[-1]
-    name = unicodedata.normalize("NFC", name)
-    name = UNSAFE.sub("-", name).strip(". ")
-    stem, dot, extension = name.rpartition(".")
-    if not dot or not extension:
-        return None
-    stem = stem[:MAX_STEM].rstrip(". ")
-    if not stem or stem.split(".", 1)[0].rstrip(" ").lower() in RESERVED:
-        stem = "image"
-    return f"{stem}.{extension}"
-
-
-def name_key(name: str) -> str:
-    """Names that are the same on a case-insensitive file system share a key."""
-    return unicodedata.normalize("NFC", name).casefold()
 
 
 class Unsupported(Exception):

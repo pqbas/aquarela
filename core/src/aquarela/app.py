@@ -9,9 +9,9 @@ from starlette.exceptions import HTTPException
 
 from aquarela import errors
 from aquarela.api import annotations, classes, images, projects
+from aquarela.config import limits_from_env
 from aquarela.db.engine import database_url, make_engine, migrate
 from aquarela.hosts import AllowedHosts, SameOrigin
-from aquarela.uploads import limits_from_env
 
 STATIC = Path(__file__).parent / "static"
 
