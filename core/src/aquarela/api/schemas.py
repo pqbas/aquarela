@@ -1,7 +1,7 @@
 """The wire contract: request and response models of every route."""
 
 import re
-from typing import Annotated, ClassVar, Literal
+from typing import Annotated, Any, ClassVar, Literal
 
 from pydantic import (
     AfterValidator,
@@ -15,7 +15,7 @@ from pydantic import (
     model_validator,
 )
 
-from aquarela.domain.model import Status
+from aquarela.domain.model import ProjectSummary, Status
 
 COLOR = re.compile(r"^#[0-9a-fA-F]{6}$")
 KEY = re.compile(r"^[1-9]$")
@@ -55,11 +55,37 @@ Num = StrictInt | StrictFloat
 Size = Annotated[StrictInt, Field(gt=0)] | Annotated[StrictFloat, Field(gt=0)]
 
 
+class Out(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+
 class Name(BaseModel):
     """The body of `POST` and `PATCH` of a project: a name only, never a folder."""
 
     model_config = ConfigDict(extra="forbid")
     name: NonBlank
+
+
+class ProjectOut(Out):
+    id: str
+    name: str
+    path: str
+    created_at: int
+    updated_at: int
+
+
+class ProjectSummaryOut(ProjectOut):
+    image_counts: dict[str, int]
+    edited_at: int
+    cover_image_id: str | None
+    first_unlabeled_image_id: str | None
+
+    @model_validator(mode="before")
+    @classmethod
+    def _flatten(cls, data: Any) -> Any:
+        if isinstance(data, ProjectSummary):
+            return {**vars(data.project), **data._asdict()}
+        return data
 
 
 class NotNull(BaseModel):
@@ -100,6 +126,15 @@ class ClassPatch(NotNull):
         return {f: getattr(self, f) for f in ("name", "color", "key") if f in sent}
 
 
+class ClassOut(Out):
+    id: str
+    name: str
+    color: str
+    key: str | None
+    position: int
+    shapes: int
+
+
 class Shape(BaseModel):
     model_config = ConfigDict(extra="forbid")
     id: Annotated[str, Strict(), Field(min_length=1)]
@@ -136,6 +171,15 @@ class AnnotationsIn(BaseModel):
         return [shape.model_dump() for shape in self.shapes]
 
 
+class AnnotationsOut(Out):
+    version: int
+    shapes: list[AnyShape]
+
+
+class VersionOut(Out):
+    version: int
+
+
 class StatusIn(BaseModel):
     status: Status
 
@@ -155,3 +199,43 @@ class PageQuery(BaseModel):
             next(iter(self.cursor), None),
             self.limit[0],
         )
+
+
+class ImageOut(Out):
+    id: str
+    name: str
+    width: int
+    height: int
+    status: Status
+
+
+class GridImageOut(ImageOut):
+    """An image of the list; `shapes` is only sent with `include=shapes`."""
+
+    shapes: list[AnyShape] = []
+
+
+class ImagePageOut(Out):
+    items: list[GridImageOut]
+    next: str | None
+
+
+class ProblemOut(Out):
+    code: str
+    message: str
+
+
+class FailureOut(Out):
+    file: str
+    error: ProblemOut
+
+    @model_validator(mode="before")
+    @classmethod
+    def _nest(cls, data: Any) -> Any:
+        """A rejected file of the service is flat; the wire nests its error."""
+        return {"file": data.file, "error": data} if hasattr(data, "code") else data
+
+
+class UploadOut(Out):
+    added: list[ImageOut]
+    failed: list[FailureOut]

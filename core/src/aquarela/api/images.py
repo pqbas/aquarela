@@ -10,34 +10,30 @@ from starlette.exceptions import HTTPException
 from starlette.formparsers import MultiPartException
 
 from aquarela.api.deps import ProjectExists, Uow
-from aquarela.api.schemas import PageQuery, StatusIn
+from aquarela.api.schemas import (
+    ImageOut,
+    ImagePageOut,
+    PageQuery,
+    StatusIn,
+    UploadOut,
+)
 from aquarela.domain.errors import InvalidInput
-from aquarela.domain.model import Image, ImageWithShapes
+from aquarela.domain.model import Image, ImagePage
 from aquarela.services import images
 
 router = APIRouter(prefix="/api")
 
-
-def image_out(i: Image) -> dict:
-    out = {
-        "id": i.id,
-        "name": i.name,
-        "width": i.width,
-        "height": i.height,
-        "status": i.status,
-    }
-    if isinstance(i, ImageWithShapes):
-        out["shapes"] = i.shapes
-    return out
-
-
 THUMBNAIL_CACHE = "private, max-age=31536000, immutable"
 
 
-@router.get("/projects/{pid}/images", dependencies=[ProjectExists])
-def list_images(pid: str, q: Annotated[PageQuery, Query()], uow: Uow) -> dict:
-    page = images.list_images(uow, pid, *q.page, with_shapes=bool(q.include))
-    return {"items": [image_out(i) for i in page.items], "next": page.next}
+@router.get(
+    "/projects/{pid}/images",
+    dependencies=[ProjectExists],
+    response_model=ImagePageOut,
+    response_model_exclude_unset=True,
+)
+def list_images(pid: str, q: Annotated[PageQuery, Query()], uow: Uow) -> ImagePage:
+    return images.list_images(uow, pid, *q.page, with_shapes=bool(q.include))
 
 
 @router.get("/images/{iid}/thumbnail")
@@ -54,9 +50,9 @@ def image_file(iid: str, uow: Uow) -> FileResponse:
     return FileResponse(images.image_file(uow, iid))
 
 
-@router.patch("/images/{iid}")
-def change_status(iid: str, data: StatusIn, uow: Uow) -> dict:
-    return image_out(images.change_status(uow, iid, data.status))
+@router.patch("/images/{iid}", response_model=ImageOut)
+def change_status(iid: str, data: StatusIn, uow: Uow) -> Image:
+    return images.change_status(uow, iid, data.status)
 
 
 # Browsers send `"` and control characters of a file name as `%22`, `%0D`…
@@ -94,8 +90,10 @@ def _sent_file(part: UploadFile | str) -> images.SentFile:
     return images.SentFile(_sent_name(part), part.size or 0, part.file)
 
 
-@router.post("/projects/{pid}/images", dependencies=[ProjectExists])
-async def add_images(pid: str, request: Request, uow: Uow) -> dict:
+@router.post(
+    "/projects/{pid}/images", dependencies=[ProjectExists], response_model=UploadOut
+)
+async def add_images(pid: str, request: Request, uow: Uow) -> images.Upload:
     limits = request.app.state.upload_limits
     form = await _read_form(request, limits.files)
     try:
@@ -105,10 +103,4 @@ async def add_images(pid: str, request: Request, uow: Uow) -> dict:
         )
     finally:
         await form.close()
-    return {
-        "added": [image_out(i) for i in result.added],
-        "failed": [
-            {"file": f.file, "error": {"code": f.code, "message": f.message}}
-            for f in result.failed
-        ],
-    }
+    return result
