@@ -9,12 +9,13 @@ from typing import BinaryIO
 
 from PIL import Image as PILImage
 
-from aquarela import thumbnails
 from aquarela.domain.errors import InvalidInput, NotFound, StorageError
+from aquarela.domain.files import clean_name, name_key
 from aquarela.domain.model import STATUSES, Image, ImagePage, ImageWithShapes, Project
 from aquarela.domain.ports import UnitOfWork
 from aquarela.ids import new_id, now_ms
-from aquarela.uploads import Unsupported, clean_name, image_size, name_key
+from aquarela.storage import thumbnails
+from aquarela.storage.files import Unsupported, image_size
 
 
 def list_images(

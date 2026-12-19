@@ -2,12 +2,12 @@
 
 from pathlib import Path
 
-from aquarela import thumbnails
 from aquarela.domain.errors import NameTaken
 from aquarela.domain.model import ImageStats, Project, ProjectSummary
 from aquarela.domain.ports import UnitOfWork
-from aquarela.folders import create_folder, move_to_trash, remove_empty_folder
 from aquarela.ids import new_id, now_ms
+from aquarela.storage import thumbnails
+from aquarela.storage.folders import create_folder, move_to_trash, remove_empty_folder
 
 
 def list_projects(uow: UnitOfWork) -> list[ProjectSummary]:
