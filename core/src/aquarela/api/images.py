@@ -1,25 +1,21 @@
 import io
 import re
-from typing import Annotated, Literal
+from typing import Annotated
 
 from fastapi import APIRouter, Query, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, Response
-from pydantic import BaseModel, BeforeValidator, Field
 from starlette.datastructures import FormData, UploadFile
 from starlette.exceptions import HTTPException
 from starlette.formparsers import MultiPartException
 
 from aquarela.api.deps import ProjectExists, Uow
+from aquarela.api.schemas import PageQuery, StatusIn
 from aquarela.domain.errors import InvalidInput
-from aquarela.domain.model import Image, ImageWithShapes, Status
+from aquarela.domain.model import Image, ImageWithShapes
 from aquarela.services import images
 
 router = APIRouter(prefix="/api")
-
-
-class StatusIn(BaseModel):
-    status: Status
 
 
 def image_out(i: Image) -> dict:
@@ -35,35 +31,7 @@ def image_out(i: Image) -> dict:
     return out
 
 
-MAX_LIMIT = 1000
-DEFAULT_LIMIT = 100
 THUMBNAIL_CACHE = "private, max-age=31536000, immutable"
-
-
-def _digits(v: object) -> object:
-    if isinstance(v, str) and not v.isdigit():
-        raise ValueError("must be a whole number")
-    return int(v) if isinstance(v, str) else v
-
-
-Limit = Annotated[int, BeforeValidator(_digits), Field(ge=1, le=MAX_LIMIT)]
-
-
-class PageQuery(BaseModel):
-    """The list's parameters, each given at most once."""
-
-    status: list[Status] = Field(default=[], max_length=1)
-    cursor: list[str] = Field(default=[], max_length=1)
-    limit: list[Limit] = Field(default=[DEFAULT_LIMIT], max_length=1)
-    include: list[Literal["shapes"]] = Field(default=[], max_length=1)
-
-    @property
-    def page(self) -> tuple[str | None, str | None, int]:
-        return (
-            next(iter(self.status), None),
-            next(iter(self.cursor), None),
-            self.limit[0],
-        )
 
 
 @router.get("/projects/{pid}/images", dependencies=[ProjectExists])
