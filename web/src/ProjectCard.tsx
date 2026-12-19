@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { fileUrl, type ProjectSummary, type Status } from "./api";
+import { TypePill } from "./ProjectType";
 import { Link } from "./route";
 import { timeAgo } from "./time";
 
@@ -65,7 +66,10 @@ export function ProjectCard({ p }: { p: ProjectSummary }) {
     <li className="card">
       <Cover imageId={p.cover_image_id} />
       <div className="body">
-        <Link to={`/projects/${p.id}`} className="name open" title={p.name}>{p.name}</Link>
+        <div className="namerow">
+          <Link to={`/projects/${p.id}`} className="name open" title={p.name}>{p.name}</Link>
+          <TypePill type={p.type} />
+        </div>
         <div className="edited">edited {timeAgo(p.edited_at)}</div>
         <div className="nums">
           <b>{num(total)}</b> {total === 1 ? "image" : "images"} · <b>{num(labeled)}</b> labeled
