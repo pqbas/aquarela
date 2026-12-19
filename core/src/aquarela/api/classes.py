@@ -5,7 +5,7 @@ from pydantic import BaseModel, Field, StrictInt, model_validator
 
 from aquarela.api.deps import ProjectExists, Uow
 from aquarela.api.schemas import Color, Key, NonBlank
-from aquarela.domain.model import LabelClass
+from aquarela.domain.model import ClassView
 from aquarela.services import classes
 
 router = APIRouter(prefix="/api/projects/{pid}/classes")
@@ -49,14 +49,14 @@ class ClassPatch(NotNull):
         return {f: getattr(self, f) for f in ("name", "color", "key") if f in sent}
 
 
-def class_out(c: LabelClass, shapes: int) -> dict:
+def class_out(c: ClassView) -> dict:
     return {
         "id": c.id,
         "name": c.name,
         "color": c.color,
         "key": c.key,
         "position": c.position,
-        "shapes": shapes,
+        "shapes": c.shapes,
     }
 
 
@@ -65,19 +65,17 @@ ProjectChecked = [ProjectExists]
 
 @router.get("", dependencies=ProjectChecked)
 def list_classes(pid: str, uow: Uow) -> list[dict]:
-    counts = classes.shape_counts(uow, pid)
-    return [class_out(c, counts.get(c.id, 0)) for c in classes.list_classes(uow, pid)]
+    return [class_out(c) for c in classes.list_classes(uow, pid)]
 
 
 @router.post("", status_code=201, dependencies=ProjectChecked)
 def create_class(pid: str, data: ClassIn, uow: Uow) -> dict:
-    return class_out(classes.create_class(uow, pid, data.name, **data.picked()), 0)
+    return class_out(classes.create_class(uow, pid, data.name, **data.picked()))
 
 
 @router.patch("/{cid}", dependencies=ProjectChecked)
 def update_class(pid: str, cid: str, data: ClassPatch, uow: Uow) -> dict:
-    changed = classes.update_class(uow, pid, cid, data.changes(), data.position)
-    return class_out(changed, classes.shape_counts(uow, pid).get(changed.id, 0))
+    return class_out(classes.update_class(uow, pid, cid, data.changes(), data.position))
 
 
 @router.delete("/{cid}", status_code=204, dependencies=ProjectChecked)

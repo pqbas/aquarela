@@ -36,6 +36,13 @@ class LabelClass:
 
 
 @dataclass
+class ClassView(LabelClass):
+    """A class with how many saved shapes use it."""
+
+    shapes: int = 0
+
+
+@dataclass
 class Image:
     """An image file at the root of its project folder."""
 
@@ -47,6 +54,13 @@ class Image:
     status: str
     created_at: int
     updated_at: int
+
+
+@dataclass
+class ImageWithShapes(Image):
+    """An image with its saved shapes, for the grid."""
+
+    shapes: list[dict] = field(default_factory=list)
 
 
 @dataclass

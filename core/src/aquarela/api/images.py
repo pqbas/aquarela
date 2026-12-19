@@ -12,7 +12,7 @@ from starlette.formparsers import MultiPartException
 
 from aquarela.api.deps import ProjectExists, Uow
 from aquarela.domain.errors import InvalidInput
-from aquarela.domain.model import Image, Status
+from aquarela.domain.model import Image, ImageWithShapes, Status
 from aquarela.services import images
 
 router = APIRouter(prefix="/api")
@@ -23,13 +23,16 @@ class StatusIn(BaseModel):
 
 
 def image_out(i: Image) -> dict:
-    return {
+    out = {
         "id": i.id,
         "name": i.name,
         "width": i.width,
         "height": i.height,
         "status": i.status,
     }
+    if isinstance(i, ImageWithShapes):
+        out["shapes"] = i.shapes
+    return out
 
 
 MAX_LIMIT = 1000
@@ -65,14 +68,8 @@ class PageQuery(BaseModel):
 
 @router.get("/projects/{pid}/images", dependencies=[ProjectExists])
 def list_images(pid: str, q: Annotated[PageQuery, Query()], uow: Uow) -> dict:
-    if not q.include:
-        page = images.list_images(uow, pid, *q.page)
-        return {"items": [image_out(i) for i in page.items], "next": page.next}
-    page, shapes = images.list_images_with_shapes(uow, pid, *q.page)
-    return {
-        "items": [image_out(i) | {"shapes": shapes.get(i.id, [])} for i in page.items],
-        "next": page.next,
-    }
+    page = images.list_images(uow, pid, *q.page, with_shapes=bool(q.include))
+    return {"items": [image_out(i) for i in page.items], "next": page.next}
 
 
 @router.get("/images/{iid}/thumbnail")
@@ -129,15 +126,14 @@ def _sent_file(part: UploadFile | str) -> images.SentFile:
     return images.SentFile(_sent_name(part), part.size or 0, part.file)
 
 
-@router.post("/projects/{pid}/images")
+@router.post("/projects/{pid}/images", dependencies=[ProjectExists])
 async def add_images(pid: str, request: Request, uow: Uow) -> dict:
-    folder = await run_in_threadpool(images.project_folder, uow, pid)
     limits = request.app.state.upload_limits
     form = await _read_form(request, limits.files)
     try:
         files = [_sent_file(part) for _, part in form.multi_items()]
         result = await run_in_threadpool(
-            images.add_images, uow, pid, folder, files, limits.bytes
+            images.add_images, uow, pid, files, limits.bytes
         )
     finally:
         await form.close()
