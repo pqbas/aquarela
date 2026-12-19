@@ -17,6 +17,9 @@ from aquarela.domain.model import (
     ImagePage,
     ImageStats,
 )
+from aquarela.storage.files import LocalImageFiles
+from aquarela.storage.folders import LocalProjectFolders
+from aquarela.storage.thumbnails import LocalThumbnails
 
 
 class FakeRepository:
@@ -163,6 +166,9 @@ class FakeUnitOfWork:
         self.classes = FakeClasses()
         self.images = FakeImages()
         self.annotations = FakeAnnotations()
+        self.folders = LocalProjectFolders()
+        self.files = LocalImageFiles()
+        self.thumbnails = LocalThumbnails()
         self.commits = 0
 
     def __enter__(self):

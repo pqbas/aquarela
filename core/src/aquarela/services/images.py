@@ -1,21 +1,21 @@
 """Use cases of images."""
 
-import os
-import shutil
 import threading
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import BinaryIO
 
-from PIL import Image as PILImage
-
-from aquarela.domain.errors import InvalidInput, NotFound, StorageError
+from aquarela.domain.errors import (
+    InvalidInput,
+    NameTaken,
+    NotFound,
+    StorageError,
+    Unsupported,
+)
 from aquarela.domain.files import clean_name, name_key
-from aquarela.domain.model import STATUSES, Image, ImagePage, ImageWithShapes, Project
+from aquarela.domain.model import STATUSES, Image, ImagePage, ImageWithShapes
 from aquarela.domain.ports import UnitOfWork
 from aquarela.ids import new_id, now_ms
-from aquarela.storage import thumbnails
-from aquarela.storage.files import Unsupported, image_size
 
 
 def list_images(
@@ -42,16 +42,14 @@ def list_images(
 def thumbnail(uow: UnitOfWork, iid: str) -> bytes:
     """The JPEG thumbnail of an image, made once and then read from the cache."""
     image, path = _locate(uow, iid)
-    cached = thumbnails.cached_path(image.project_id, iid)
+    cached = uow.thumbnails.get(image.project_id, iid)
+    if cached is not None:
+        return cached
     try:
-        return cached.read_bytes()
-    except OSError:
-        pass
-    try:
-        data = thumbnails.render(path, image.width, image.height)
-    except (OSError, SyntaxError, ValueError, PILImage.DecompressionBombError):
+        data = uow.thumbnails.render(path, image.width, image.height)
+    except Unsupported:
         raise NotFound("The file is no longer a readable image.") from None
-    thumbnails.store(cached, data)
+    uow.thumbnails.put(image.project_id, iid, data)
     return data
 
 
@@ -69,15 +67,7 @@ def _locate(uow: UnitOfWork, iid: str) -> tuple[Image, Path]:
     with uow:
         image = uow.images.get(iid)
         project = uow.projects.get(image.project_id)
-    return image, _file_of(project, image)
-
-
-def _file_of(project: Project, image: Image) -> Path:
-    root = Path(project.path)
-    path = (root / image.name).resolve()
-    if not path.is_relative_to(root) or not path.is_file():
-        raise NotFound("The file is missing on disk.")
-    return path
+    return image, uow.files.locate(project.path, image.name)
 
 
 def change_status(uow: UnitOfWork, iid: str, status: str) -> Image:
@@ -126,9 +116,7 @@ def add_images(
     never stops the others.
     """
     with uow:
-        folder = Path(uow.projects.get(pid).path)
-    if not folder.is_dir():
-        raise StorageError("The project folder is missing.")
+        folder = uow.projects.get(pid).path
     result = Upload()
     with _upload_lock:  # one upload at a time, so two can never take one name
         taken = _taken_names(uow, pid, folder)
@@ -149,20 +137,16 @@ class _Rejected(Exception):
         self.code = code
 
 
-def _taken_names(uow: UnitOfWork, pid: str, folder: Path) -> set[str]:
+def _taken_names(uow: UnitOfWork, pid: str, folder: str) -> set[str]:
     with uow:
         names = uow.images.names(pid)
-    try:
-        names += os.listdir(folder)
-    except OSError as exc:
-        raise StorageError("The project folder cannot be read.") from exc
-    return {name_key(n) for n in names}
+    return {name_key(n) for n in names + uow.files.names(folder)}
 
 
 def _add_one(
     uow: UnitOfWork,
     pid: str,
-    folder: Path,
+    folder: str,
     sent: SentFile,
     max_bytes: int,
     taken: set[str],
@@ -174,7 +158,7 @@ def _add_one(
     if name is None:
         raise _Rejected("unsupported_file", unsupported)
     try:
-        width, height = image_size(sent.file, name)
+        width, height = uow.files.size(sent.file, name)
     except Unsupported:
         raise _Rejected("unsupported_file", unsupported) from None
     if name_key(name) in taken:
@@ -182,35 +166,16 @@ def _add_one(
     now = now_ms()
     image = Image(new_id(), pid, name, width, height, "todo", now, now)
     try:
-        _write(sent.file, folder, name)
-    except FileExistsError:
+        uow.files.write(sent.file, folder, name)
+    except NameTaken:
         raise _Rejected("name_taken", "The folder already has that name.") from None
-    except OSError:
+    except StorageError:
         raise _Rejected("storage_error", "The file cannot be written.") from None
     try:
         with uow:
             uow.images.add(image)
             uow.commit()
     except Exception:  # noqa: BLE001 - whatever failed, drop the file
-        (folder / name).unlink(missing_ok=True)
+        uow.files.remove(folder, name)
         raise _Rejected("storage_error", "The image cannot be saved.") from None
     return image
-
-
-def _write(source: BinaryIO, folder: Path, name: str) -> None:
-    """Write under a temporary name, then claim `name` without overwriting."""
-    temp = folder / f".aquarela-{new_id()}"
-    final = folder / name
-    try:
-        source.seek(0)
-        with open(temp, "xb") as out:
-            shutil.copyfileobj(source, out)
-        try:
-            os.link(temp, final)  # fails if the name exists, in any letter case
-        except FileExistsError:
-            raise
-        except OSError:  # no hard links on this disk: claim the name, then move
-            os.close(os.open(final, os.O_CREAT | os.O_EXCL | os.O_WRONLY))
-            os.replace(temp, final)
-    finally:
-        temp.unlink(missing_ok=True)

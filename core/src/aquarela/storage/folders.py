@@ -9,6 +9,19 @@ from aquarela.domain.errors import StorageError
 from aquarela.domain.files import folder_name
 
 
+class LocalProjectFolders:
+    """Project folders on this machine's disk."""
+
+    def create(self, name: str) -> str:
+        return str(create_folder(name))
+
+    def remove_empty(self, path: str) -> None:
+        remove_empty_folder(Path(path))
+
+    def trash(self, path: str) -> None:
+        move_to_trash(Path(path))
+
+
 def projects_root() -> Path:
     """`AQUARELA_PROJECTS_DIR`, or `~/aquarela`, as an absolute path."""
     return Path(os.environ.get("AQUARELA_PROJECTS_DIR") or "~/aquarela").expanduser()

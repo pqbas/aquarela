@@ -1,6 +1,7 @@
 """Contracts the service layer depends on. Adapters implement them."""
 
-from typing import Protocol
+from pathlib import Path
+from typing import BinaryIO, Protocol
 
 from typing_extensions import Self
 
@@ -97,13 +98,56 @@ class AnnotationRepository(Protocol):
         """The saved shapes of each image that has some, in one query."""
 
 
+class ProjectFolders(Protocol):
+    def create(self, name: str) -> str:
+        """Create a new, empty folder for the project, or `StorageError`."""
+
+    def remove_empty(self, path: str) -> None: ...
+
+    def trash(self, path: str) -> None:
+        """Send the folder to the trash, or `StorageError`."""
+
+
+class ImageFiles(Protocol):
+    def names(self, folder: str) -> list[str]:
+        """Every name in the folder, or `StorageError`."""
+
+    def size(self, file: BinaryIO, name: str) -> tuple[int, int]:
+        """Width and height of an image file, or `Unsupported`."""
+
+    def write(self, source: BinaryIO, folder: str, name: str) -> None:
+        """Write a new file, or `NameTaken` / `StorageError`."""
+
+    def remove(self, folder: str, name: str) -> None: ...
+
+    def locate(self, folder: str, name: str) -> Path:
+        """The file inside the folder, or `NotFound`."""
+
+
+class Thumbnails(Protocol):
+    def get(self, project_id: str, image_id: str) -> bytes | None: ...
+
+    def render(self, path: Path, width: int, height: int) -> bytes:
+        """The JPEG thumbnail of an image file, or `Unsupported`."""
+
+    def put(self, project_id: str, image_id: str, data: bytes) -> None: ...
+
+    def remove_project(self, project_id: str) -> None: ...
+
+
 class UnitOfWork(Protocol):
-    """One transaction over every repository. Exiting without commit discards it."""
+    """One transaction over every repository, plus the files on disk.
+
+    Exiting without commit discards the transaction; files are not transactional.
+    """
 
     projects: ProjectRepository
     classes: ClassRepository
     images: ImageRepository
     annotations: AnnotationRepository
+    folders: ProjectFolders
+    files: ImageFiles
+    thumbnails: Thumbnails
 
     def __enter__(self) -> Self: ...
 
