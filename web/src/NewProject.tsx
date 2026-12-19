@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type MouseEvent } from "react";
-import { ApiError, createProject } from "./api";
+import { ApiError, createProject, type ProjectType } from "./api";
 import { navigate } from "./route";
+import { TYPE_ORDER, TYPES } from "./ProjectType";
 
 type Failure = { kind: "taken"; name: string } | { kind: "storage" } | { kind: "network" };
 
@@ -11,6 +12,7 @@ export function NewProject({ onClose }: { onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const [name, setName] = useState("");
+  const [type, setType] = useState<ProjectType>("detection");
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<Failure | null>(null);
 
@@ -31,7 +33,7 @@ export function NewProject({ onClose }: { onClose: () => void }) {
     setBusy(true);
     setFailure(null);
     try {
-      const created = await createProject(trimmed);
+      const created = await createProject(trimmed, type);
       navigate(`/projects/${created.id}`);
     } catch (err) {
       setBusy(false);
@@ -80,6 +82,24 @@ export function NewProject({ onClose }: { onClose: () => void }) {
             {failure?.kind === "taken" && (
               <p id="np-name-error" className="err" role="alert">A project named "{failure.name}" already exists.</p>
             )}
+          </div>
+
+          <div className="fld" role="radiogroup" aria-labelledby="np-type">
+            <span id="np-type" className="lbl">Project type</span>
+            <div className="types">
+              {TYPE_ORDER.map((t) => (
+                <label key={t} className={`type${type === t ? " on" : ""}`}>
+                  <input type="radio" name="np-type" value={t} aria-label={TYPES[t].name} checked={type === t} onChange={() => setType(t)} />
+                  <span className="tic">{TYPES[t].icon}</span>
+                  <b>{TYPES[t].name}</b>
+                  <span className="tline">{TYPES[t].line}</span>
+                  {type === t && (
+                    <svg className="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" aria-hidden="true"><path d="M5 12l5 5 9-10" /></svg>
+                  )}
+                </label>
+              ))}
+            </div>
+            <p className="hint">The type can't be changed later.</p>
           </div>
 
           {failure?.kind === "storage" && <p className="err" role="alert">{STORAGE}</p>}

@@ -403,3 +403,21 @@ a.tile:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 .picker li .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .picker li kbd { color: var(--faint); font: 11px "JetBrains Mono", monospace; border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; }
 .picker .plus { width: 10px; text-align: center; color: var(--muted); }
+.namerow { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.pill { display: inline-flex; align-items: center; gap: 4px; flex: none; height: 20px; padding: 0 8px; border: 1px solid var(--line); border-radius: 10px; color: var(--muted); font-size: 11px; font-weight: 400; white-space: nowrap; }
+.pill svg { width: 12px; height: 12px; }
+.crumb .pill { margin-left: 2px; }
+.fld .lbl { color: var(--muted); font-size: 12px; }
+.types { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.type { position: relative; display: flex; flex-direction: column; gap: 4px; padding: 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); cursor: pointer; color: var(--text); font-size: 12px; }
+.type:hover { border-color: #444; }
+.type.on { border-color: var(--text); }
+.type:has(input:focus-visible) { outline: 2px solid var(--text); outline-offset: 2px; }
+.type input { position: absolute; opacity: 0; pointer-events: none; }
+.type b { font-weight: 600; font-size: 13px; }
+.tic { color: var(--muted); }
+.tic svg { width: 22px; height: 22px; display: block; }
+.tline { color: var(--muted); font-size: 12px; line-height: 1.4; }
+.tick { position: absolute; top: 10px; right: 10px; width: 14px; height: 14px; }
+.hint { color: var(--muted); font-size: 12px; }
+.soon { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); z-index: 2; max-width: calc(100% - 24px); padding: 4px 10px; border-radius: 6px; background: var(--panel); border: 1px solid var(--line); color: var(--muted); font-size: 12px; pointer-events: none; }

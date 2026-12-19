@@ -5,6 +5,7 @@ import { ClassRow } from "./classes/ClassRow";
 import { DeleteDialog } from "./classes/DeleteDialog";
 import { forgetProject } from "./imageStore";
 import { Link } from "./route";
+import { TypePill } from "./ProjectType";
 import { HomeRail, ProjectTabs, Shell } from "./Shell";
 
 const UNREACHABLE = "Cannot reach the server. Check that Aquarela is still running.";
@@ -172,7 +173,7 @@ export function ClassesPage({ project }: { project: Project }) {
   return (
     <Shell
       rail={<HomeRail />}
-      crumb={<><Link to="/">Projects</Link><s>/</s><b title={project.name}>{project.name}</b></>}
+      crumb={<><Link to="/">Projects</Link><s>/</s><b title={project.name}>{project.name}</b><TypePill type={project.type} /></>}
       tabs={<ProjectTabs projectId={projectId} current="classes" />}
     >
       <main className="gridpage">

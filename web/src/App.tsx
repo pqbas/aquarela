@@ -5,6 +5,7 @@ import type { Box, LabelClass, Pending, Rectangle, Tool } from "./canvas/types";
 import { Link, navigate, replace } from "./route";
 import { gridUrl, imageUrl, rememberLast, returnUrl, STATUS_LABEL, STATUSES, statusOf } from "./gridMemory";
 import { loadMore, patchShapes, patchStatus, useImageList } from "./imageStore";
+import { SoonNote, TypePill } from "./ProjectType";
 import { HomeRail, Shell } from "./Shell";
 import { ApiError, createClass, fileUrl, loadBoxes, loadClasses, saveBoxes, setStatus, type OtherShape, type Project, type Status } from "./api";
 
@@ -261,7 +262,7 @@ export function ProjectView({ project, imageId, panel }: Props) {
   return (
     <Shell
       panel
-      crumb={<><Link to="/">Projects</Link><s>/</s><Link to={back} className="here" title={project.name}>{project.name}</Link></>}
+      crumb={<><Link to="/">Projects</Link><s>/</s><Link to={back} className="here" title={project.name}>{project.name}</Link><TypePill type={project.type} /></>}
       action={<div className="actions"><button className="btn primary">Export</button></div>}
       rail={
         <>
@@ -277,6 +278,7 @@ export function ProjectView({ project, imageId, panel }: Props) {
       }
     >
       <main>
+        <SoonNote type={project.type} />
         {fileMissing && (
           <div className="emptywrap">
             <div className="blank">

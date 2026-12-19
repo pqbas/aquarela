@@ -9,7 +9,8 @@ export type Shape = BoxShape | OtherShape;
 export type ImageInfo = { id: string; name: string; width: number; height: number; status: Status };
 export type GridImage = ImageInfo & { shapes: Shape[] };
 export type ImageCounts = Record<Status, number>;
-export type Project = { id: string; name: string; path: string; image_counts: ImageCounts };
+export type ProjectType = "detection" | "segmentation" | "classification";
+export type Project = { id: string; name: string; type: ProjectType; path: string; image_counts: ImageCounts };
 export type ProjectSummary = Project & {
   image_counts: ImageCounts;
   edited_at: number;
@@ -109,7 +110,7 @@ export async function saveBoxes(imageId: string, version: number, boxes: Box[], 
 export const setStatus = (imageId: string, status: Status) =>
   request<ImageInfo>(`/images/${imageId}`, send("PATCH", { status }));
 
-export const createProject = (name: string) => request<Project>("/projects", send("POST", { name, type: "detection" }));
+export const createProject = (name: string, type: ProjectType) => request<Project>("/projects", send("POST", { name, type }));
 
 export type UploadFailure = { file: string; error: { code: string; message: string } };
 export type UploadResult = { added: ImageInfo[]; failed: UploadFailure[] };
