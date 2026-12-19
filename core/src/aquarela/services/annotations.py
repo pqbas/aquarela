@@ -1,7 +1,7 @@
 """Use cases of the shapes of an image."""
 
 from aquarela.domain.errors import InvalidInput
-from aquarela.domain.model import Annotations, Image, corners
+from aquarela.domain.model import Annotations, Image, Shape, corners
 from aquarela.domain.ports import UnitOfWork
 
 
@@ -12,7 +12,7 @@ def get_annotations(uow: UnitOfWork, iid: str) -> Annotations:
 
 
 def save_annotations(
-    uow: UnitOfWork, iid: str, version: int, shapes: list[dict]
+    uow: UnitOfWork, iid: str, version: int, shapes: list[Shape]
 ) -> Annotations:
     """Save `shapes` over `version`, the version the client read."""
     with uow:
@@ -28,7 +28,7 @@ def save_annotations(
         return annotations
 
 
-def check_shapes(shapes: list[dict], class_ids: set[str], image: Image) -> None:
+def check_shapes(shapes: list[Shape], class_ids: set[str], image: Image) -> None:
     """Ids are unique, classes belong to the project and shapes fit the image."""
     ids = [s["id"] for s in shapes]
     if len(set(ids)) != len(ids):

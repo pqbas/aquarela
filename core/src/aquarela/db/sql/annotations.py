@@ -4,7 +4,7 @@ from collections import Counter
 from sqlalchemy import Connection, bindparam, text
 
 from aquarela.domain.errors import VersionConflict
-from aquarela.domain.model import Annotations
+from aquarela.domain.model import Annotations, Shape
 from aquarela.ids import now_ms
 
 STALE = "The annotations changed since you loaded them."
@@ -68,7 +68,7 @@ class SqlAnnotationRepository:
             Counter(s.get("class_id") for (shapes,) in rows for s in json.loads(shapes))
         )
 
-    def shapes_of(self, image_ids: list[str]) -> dict[str, list[dict]]:
+    def shapes_of(self, image_ids: list[str]) -> dict[str, list[Shape]]:
         if not image_ids:
             return {}
         query = text(

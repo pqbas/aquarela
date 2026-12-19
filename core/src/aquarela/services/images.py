@@ -6,14 +6,13 @@ from pathlib import Path
 from typing import BinaryIO
 
 from aquarela.domain.errors import (
-    InvalidInput,
     NameTaken,
     NotFound,
     StorageError,
     Unsupported,
 )
 from aquarela.domain.files import clean_name, name_key
-from aquarela.domain.model import STATUSES, Image, ImagePage, ImageWithShapes
+from aquarela.domain.model import Image, ImagePage, ImageWithShapes
 from aquarela.domain.ports import UnitOfWork
 from aquarela.ids import new_id, now_ms
 
@@ -71,12 +70,9 @@ def _locate(uow: UnitOfWork, iid: str) -> tuple[Image, Path]:
 
 
 def change_status(uow: UnitOfWork, iid: str, status: str) -> Image:
-    if status not in STATUSES:
-        raise InvalidInput(f"status: must be one of {', '.join(STATUSES)}")
     with uow:
         image = uow.images.get(iid)
-        image.status = status
-        image.updated_at = now_ms()
+        image.set_status(status, now_ms())
         uow.images.update(image)
         uow.commit()
         return image

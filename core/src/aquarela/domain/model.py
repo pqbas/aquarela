@@ -1,11 +1,55 @@
 """Domain entities: plain dataclasses with no framework or storage details."""
 
+from collections.abc import Mapping
 from dataclasses import dataclass, field
-from typing import Literal, NamedTuple, get_args
+from typing import Literal, NamedTuple, TypedDict, get_args
+
+from aquarela.domain.errors import InvalidInput
 
 Status = Literal["todo", "in_progress", "in_review", "done"]
 STATUSES: tuple[str, ...] = get_args(Status)
 UNLABELED: tuple[str, ...] = ("todo", "in_progress")
+PALETTE = (
+    "#e86a92",
+    "#4f9dde",
+    "#f2a93b",
+    "#3fb68b",
+    "#9b6ad6",
+    "#e5533d",
+    "#2bb3c0",
+    "#c4b43a",
+    "#d35fb7",
+    "#7a8a99",
+)
+KEYS = tuple(str(d) for d in range(1, 10))
+
+
+class Box(TypedDict):
+    id: str
+    class_id: str
+    type: Literal["box"]
+    x: float
+    y: float
+    w: float
+    h: float
+
+
+class Polygon(TypedDict):
+    id: str
+    class_id: str
+    type: Literal["polygon"]
+    points: list[tuple[float, float]]
+
+
+class Point(TypedDict):
+    id: str
+    class_id: str
+    type: Literal["point"]
+    x: float
+    y: float
+
+
+Shape = Box | Polygon | Point
 
 
 @dataclass
@@ -34,6 +78,15 @@ class LabelClass:
     key: str | None
     position: int
 
+    EDITABLE = ("name", "color", "key")
+
+    def change(self, changes: Mapping[str, str | None]) -> None:
+        """Set name, color or key; no other field changes this way."""
+        if set(changes) - set(self.EDITABLE):
+            raise InvalidInput(f"Only {', '.join(self.EDITABLE)} can change.")
+        for name, value in changes.items():
+            setattr(self, name, value)
+
 
 @dataclass
 class ClassView(LabelClass):
@@ -55,12 +108,18 @@ class Image:
     created_at: int
     updated_at: int
 
+    def set_status(self, status: str, at: int) -> None:
+        if status not in STATUSES:
+            raise InvalidInput(f"status: must be one of {', '.join(STATUSES)}")
+        self.status = status
+        self.updated_at = at
+
 
 @dataclass
 class ImageWithShapes(Image):
     """An image with its saved shapes, for the grid."""
 
-    shapes: list[dict] = field(default_factory=list)
+    shapes: list[Shape] = field(default_factory=list)
 
 
 @dataclass
@@ -97,10 +156,10 @@ class Annotations:
 
     image_id: str
     version: int = 0
-    shapes: list[dict] = field(default_factory=list)
+    shapes: list[Shape] = field(default_factory=list)
 
 
-def corners(shape: dict) -> list[tuple[float, float]]:
+def corners(shape: Shape) -> list[tuple[float, float]]:
     """The points of a shape that must lie inside its image."""
     if shape["type"] == "box":
         x, y = shape["x"], shape["y"]
