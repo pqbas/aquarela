@@ -3,43 +3,29 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Query, Response
 
 from aquarela.api.deps import ProjectExists, Uow
-from aquarela.api.schemas import ClassIn, ClassPatch
+from aquarela.api.schemas import ClassIn, ClassOut, ClassPatch
 from aquarela.domain.model import ClassView
 from aquarela.services import classes
 
-router = APIRouter(prefix="/api/projects/{pid}/classes")
+router = APIRouter(prefix="/api/projects/{pid}/classes", dependencies=[ProjectExists])
 
 
-def class_out(c: ClassView) -> dict:
-    return {
-        "id": c.id,
-        "name": c.name,
-        "color": c.color,
-        "key": c.key,
-        "position": c.position,
-        "shapes": c.shapes,
-    }
+@router.get("", response_model=list[ClassOut])
+def list_classes(pid: str, uow: Uow) -> list[ClassView]:
+    return classes.list_classes(uow, pid)
 
 
-ProjectChecked = [ProjectExists]
+@router.post("", status_code=201, response_model=ClassOut)
+def create_class(pid: str, data: ClassIn, uow: Uow) -> ClassView:
+    return classes.create_class(uow, pid, data.name, **data.picked())
 
 
-@router.get("", dependencies=ProjectChecked)
-def list_classes(pid: str, uow: Uow) -> list[dict]:
-    return [class_out(c) for c in classes.list_classes(uow, pid)]
+@router.patch("/{cid}", response_model=ClassOut)
+def update_class(pid: str, cid: str, data: ClassPatch, uow: Uow) -> ClassView:
+    return classes.update_class(uow, pid, cid, data.changes(), data.position)
 
 
-@router.post("", status_code=201, dependencies=ProjectChecked)
-def create_class(pid: str, data: ClassIn, uow: Uow) -> dict:
-    return class_out(classes.create_class(uow, pid, data.name, **data.picked()))
-
-
-@router.patch("/{cid}", dependencies=ProjectChecked)
-def update_class(pid: str, cid: str, data: ClassPatch, uow: Uow) -> dict:
-    return class_out(classes.update_class(uow, pid, cid, data.changes(), data.position))
-
-
-@router.delete("/{cid}", status_code=204, dependencies=ProjectChecked)
+@router.delete("/{cid}", status_code=204)
 def delete_class(
     pid: str,
     cid: str,
