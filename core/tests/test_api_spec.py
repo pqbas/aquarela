@@ -35,7 +35,7 @@ def find_counts(obj):
 
 
 def new_project(client, name="P"):
-    r = client.post("/api/projects", json={"name": name})
+    r = client.post("/api/projects", json={"name": name, "type": "detection"})
     assert r.status_code in (200, 201), r.text
     return r.json()
 

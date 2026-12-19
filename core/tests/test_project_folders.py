@@ -5,7 +5,7 @@ import pytest
 
 
 def create(client, name):
-    return client.post("/api/projects", json={"name": name})
+    return client.post("/api/projects", json={"name": name, "type": "detection"})
 
 
 @pytest.mark.parametrize(

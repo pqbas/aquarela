@@ -7,7 +7,7 @@ import pytest
 
 
 def create(client, name="Cats"):
-    r = client.post("/api/projects", json={"name": name})
+    r = client.post("/api/projects", json={"name": name, "type": "detection"})
     assert r.status_code == 201
     return r.json()
 
@@ -46,8 +46,8 @@ def test_a_folder_the_user_already_had_is_left_untouched(
     now = int(time.time() * 1000)
     con = sqlite3.connect(db_path)
     con.execute(
-        "INSERT INTO projects (id, name, root_path, owns_folder, created_at, updated_at) "
-        "VALUES ('old1', 'Old', ?, 0, ?, ?)",
+        "INSERT INTO projects (id, name, type, root_path, owns_folder, created_at, updated_at) "
+        "VALUES ('old1', 'Old', 'detection', ?, 0, ?, ?)",
         (str(folder.resolve()), now, now),
     )
     con.commit()

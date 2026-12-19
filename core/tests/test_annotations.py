@@ -16,7 +16,7 @@ def make_class(client, pid, name="cat", key="1"):
 
 
 def make_project(client, add_images, name):
-    r = client.post("/api/projects", json={"name": name})
+    r = client.post("/api/projects", json={"name": name, "type": "detection"})
     assert r.status_code == 201
     pid = r.json()["id"]
     add_images(r.json(), [(W, H)])

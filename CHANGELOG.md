@@ -12,6 +12,7 @@ All notable changes to Aquarela are listed here. The format follows
 
 ### Added
 
+- Projects have a type, detection, segmentation or classification, required when created and fixed afterwards. Existing projects become detection.
 - Design project types in the API and data model: detection, segmentation or classification, chosen when a project is created and fixed afterwards, with existing projects becoming detection.
 - After drawing a box, a class select appears on it to pick a class or type a new name, which creates the class on the spot. A project with no classes can start labeling, and the canvas links to the Classes tab.
 - Classes can be recolored, given a hotkey, reordered by dragging or from a menu, and deleted from the Classes tab. Deleting a class that labels use says how many labels and images it removes and asks first.

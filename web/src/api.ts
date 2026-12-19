@@ -109,7 +109,7 @@ export async function saveBoxes(imageId: string, version: number, boxes: Box[], 
 export const setStatus = (imageId: string, status: Status) =>
   request<ImageInfo>(`/images/${imageId}`, send("PATCH", { status }));
 
-export const createProject = (name: string) => request<Project>("/projects", send("POST", { name }));
+export const createProject = (name: string) => request<Project>("/projects", send("POST", { name, type: "detection" }));
 
 export type UploadFailure = { file: string; error: { code: string; message: string } };
 export type UploadResult = { added: ImageInfo[]; failed: UploadFailure[] };

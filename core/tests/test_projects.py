@@ -6,14 +6,14 @@ COUNTS = {"todo": 0, "in_progress": 0, "in_review": 0, "done": 0}
 
 
 def create(client, name):
-    return client.post("/api/projects", json={"name": name})
+    return client.post("/api/projects", json={"name": name, "type": "detection"})
 
 
 def test_create_returns_the_project_and_its_folder(client, projects_dir):
     r = create(client, " Cats ")
     assert r.status_code == 201
     created = r.json()
-    assert set(created) == {"id", "name", "path", "created_at", "updated_at"}
+    assert set(created) == {"id", "name", "type", "path", "created_at", "updated_at"}
     assert created["name"] == "Cats" and len(created["id"]) == 26
     assert Path(created["path"]) == (projects_dir / "Cats").resolve()
     assert Path(created["path"]).is_dir()
@@ -34,11 +34,11 @@ def test_list_and_detail_show_the_project(client):
     "body",
     [
         {},
-        {"name": "  "},
-        {"name": 5},
-        {"name": "Cats", "path": "/tmp/elsewhere"},
-        {"name": "Cats", "root_path": "/tmp/elsewhere"},
-        {"name": "Cats", "owns_folder": False},
+        {"name": "  ", "type": "detection"},
+        {"name": 5, "type": "detection"},
+        {"name": "Cats", "type": "detection", "path": "/tmp/elsewhere"},
+        {"name": "Cats", "type": "detection", "root_path": "/tmp/elsewhere"},
+        {"name": "Cats", "type": "detection", "owns_folder": False},
     ],
 )
 def test_invalid_body_is_rejected_and_creates_nothing(client, projects_dir, body):

@@ -8,7 +8,7 @@ STATUSES = ["todo", "in_progress", "in_review", "done"]
 
 
 def create_project(client, add_images, n=5):
-    r = client.post("/api/projects", json={"name": "P"})
+    r = client.post("/api/projects", json={"name": "P", "type": "detection"})
     assert r.status_code == 201
     project = r.json()
     add_images(project, [(10 + i, 7 + i) for i in range(n)])

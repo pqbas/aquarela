@@ -8,7 +8,7 @@ FIELDS = {"edited_at", "cover_image_id", "first_unlabeled_image_id"}
 
 
 def make_project(client, add_images, name, n):
-    r = client.post("/api/projects", json={"name": name})
+    r = client.post("/api/projects", json={"name": name, "type": "detection"})
     assert r.status_code == 201
     pid = r.json()["id"]
     add_images(r.json(), [(100, 50)] * n)
