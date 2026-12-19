@@ -12,6 +12,7 @@ from aquarela.domain.model import (
     ImageStats,
     LabelClass,
     Project,
+    Shape,
 )
 
 
@@ -94,7 +95,7 @@ class AnnotationRepository(Protocol):
     def shape_counts(self, project_id: str) -> dict[str, int]:
         """How many saved shapes of the project's images use each class id."""
 
-    def shapes_of(self, image_ids: list[str]) -> dict[str, list[dict]]:
+    def shapes_of(self, image_ids: list[str]) -> dict[str, list[Shape]]:
         """The saved shapes of each image that has some, in one query."""
 
 

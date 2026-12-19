@@ -4,25 +4,10 @@ from collections.abc import Mapping
 from enum import Enum
 from typing import Literal
 
-from aquarela.domain.errors import ClassInUse, InvalidInput, NameTaken, NotFound
-from aquarela.domain.model import ClassView, LabelClass
+from aquarela.domain.errors import ClassInUse, NameTaken, NotFound
+from aquarela.domain.model import KEYS, PALETTE, ClassView, LabelClass, Shape
 from aquarela.domain.ports import UnitOfWork
 from aquarela.ids import new_id
-
-FIELDS = ("name", "color", "key")
-PALETTE = (
-    "#e86a92",
-    "#4f9dde",
-    "#f2a93b",
-    "#3fb68b",
-    "#9b6ad6",
-    "#e5533d",
-    "#2bb3c0",
-    "#c4b43a",
-    "#d35fb7",
-    "#7a8a99",
-)
-KEYS = tuple(str(d) for d in range(1, 10))
 
 
 class Pick(Enum):
@@ -72,16 +57,13 @@ def update_class(
     position: int | None = None,
 ) -> ClassView:
     """Apply `changes` to name, color or key and optionally move to `position`."""
-    if set(changes) - set(FIELDS):
-        raise InvalidInput(f"Only {', '.join(FIELDS)} can change.")
     with uow:
         label_class = _get(uow, pid, cid)
         ordered = uow.classes.get_all(pid)
         name = changes.get("name")
         if name is not None:
             _check_name(ordered, cid, name)
-        for field, value in changes.items():
-            setattr(label_class, field, value)
+        label_class.change(changes)
         moved = []
         if position is not None:
             moved = _move(ordered, label_class, position)
@@ -118,7 +100,7 @@ def _view(label_class: LabelClass, counts: dict[str, int]) -> ClassView:
     return ClassView(**vars(label_class), shapes=counts.get(label_class.id, 0))
 
 
-def _uses(shapes: list[dict], cid: str) -> int:
+def _uses(shapes: list[Shape], cid: str) -> int:
     return sum(1 for s in shapes if s["class_id"] == cid)
 
 

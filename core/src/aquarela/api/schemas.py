@@ -1,7 +1,7 @@
 """The wire contract: request and response models of every route."""
 
 import re
-from typing import Annotated, Any, ClassVar, Literal
+from typing import Annotated, Any, ClassVar, Literal, cast
 
 from pydantic import (
     AfterValidator,
@@ -15,7 +15,7 @@ from pydantic import (
     model_validator,
 )
 
-from aquarela.domain.model import ProjectSummary, Status
+from aquarela.domain.model import LabelClass, ProjectSummary, Shape, Status
 
 COLOR = re.compile(r"^#[0-9a-fA-F]{6}$")
 KEY = re.compile(r"^[1-9]$")
@@ -123,7 +123,7 @@ class ClassPatch(NotNull):
 
     def changes(self) -> dict[str, str | None]:
         sent = self.model_fields_set
-        return {f: getattr(self, f) for f in ("name", "color", "key") if f in sent}
+        return {f: getattr(self, f) for f in LabelClass.EDITABLE if f in sent}
 
 
 class ClassOut(Out):
@@ -135,13 +135,13 @@ class ClassOut(Out):
     shapes: int
 
 
-class Shape(BaseModel):
+class ShapeIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
     id: Annotated[str, Strict(), Field(min_length=1)]
     class_id: Annotated[str, Strict()]
 
 
-class Box(Shape):
+class Box(ShapeIn):
     type: Literal["box"]
     x: Num
     y: Num
@@ -149,12 +149,12 @@ class Box(Shape):
     h: Size
 
 
-class Polygon(Shape):
+class Polygon(ShapeIn):
     type: Literal["polygon"]
     points: list[tuple[Num, Num]] = Field(min_length=3)
 
 
-class Point(Shape):
+class Point(ShapeIn):
     type: Literal["point"]
     x: Num
     y: Num
@@ -167,8 +167,8 @@ class AnnotationsIn(BaseModel):
     version: Annotated[int, Strict()]
     shapes: list[AnyShape]
 
-    def shape_dicts(self) -> list[dict]:
-        return [shape.model_dump() for shape in self.shapes]
+    def shape_dicts(self) -> list[Shape]:
+        return [cast(Shape, shape.model_dump()) for shape in self.shapes]
 
 
 class AnnotationsOut(Out):
