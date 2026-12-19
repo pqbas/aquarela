@@ -8,6 +8,8 @@ Postgres).
 CREATE TABLE projects (
   id          TEXT PRIMARY KEY,
   name        TEXT NOT NULL,
+  type        TEXT NOT NULL
+              CHECK (type IN ('detection', 'segmentation', 'classification')),
   root_path   TEXT NOT NULL,              -- folder that holds the images
   owns_folder BOOLEAN NOT NULL DEFAULT FALSE, -- Aquarela created root_path
   created_at  INTEGER NOT NULL,
@@ -70,6 +72,15 @@ CREATE TABLE annotations (
   already had, so deleting one of those never touches the user's files.
   Ownership is stored, not derived from the projects root, because the root can
   change and an old project may point inside it.
+- **A project's type is a checked text column, fixed after creation.** Text
+  plus `CHECK` runs the same on SQLite and Postgres and grows with one
+  migration, where a Postgres enum would not. It has no default, so the API
+  always states it. The migration that adds it fills every existing project
+  with `detection`, since they only hold boxes, through a temporary server
+  default it drops afterwards. Nothing indexes it: no query filters by type.
+  Existing projects keep their id, name, folder and images. Migrations are
+  Alembic revisions `0001`, `0002`, `0003`…, so a test upgrades an empty
+  SQLite file to `0002`, inserts rows, upgrades to `head` and reads them.
 - **`root_path` is absolute and resolved**, so it stays valid when the projects
   root changes.
 - **An owned folder belongs to one project.** `projects_owned_folder` makes the

@@ -62,16 +62,19 @@ unchanged as `cursor`.
 | GET    | `/api/projects`       | —             | `ProjectSummary[]` | —                        |
 | POST   | `/api/projects`       | `ProjectIn`   | `Project`      | 409 `name_taken`, 422, 500   |
 | GET    | `/api/projects/{pid}` | —             | `ProjectSummary` | 404                        |
-| PATCH  | `/api/projects/{pid}` | `ProjectIn`   | `Project`      | 404, 409 `name_taken`, 422   |
+| PATCH  | `/api/projects/{pid}` | `ProjectPatch` | `Project`     | 404, 409 `name_taken`, 422   |
 | DELETE | `/api/projects/{pid}` | —             | 204            | 404, 500                     |
 
-**ProjectIn**: `{"name": "Cats"}`. Only `name`; any other field, `path`
-included, is `422`.
+**ProjectIn**: `{"name": "Cats", "type": "detection"}`. Both required.
+
+**ProjectPatch**: `{"name": "Cats"}`. Only `name`, required, so `{}` is `422`.
+
+Any other field, `path` included and `type` in `PATCH`, is `422`.
 
 **Project**
 
 ```json
-{"id": "01JA…", "name": "Cats", "path": "/home/ana/aquarela/Cats", "created_at": 1730000000000, "updated_at": 1730000000000}
+{"id": "01JA…", "name": "Cats", "type": "detection", "path": "/home/ana/aquarela/Cats", "created_at": 1730000000000, "updated_at": 1730000000000}
 ```
 
 **ProjectSummary**: `Project` plus
@@ -83,6 +86,7 @@ included, is `422`.
 
 | Field                      | Notes                                                                  |
 | -------------------------- | ---------------------------------------------------------------------- |
+| `type`                     | `detection`, `segmentation` or `classification`; set on create, never changes |
 | `path`                     | Read-only absolute path of the project folder; never changes           |
 | `updated_at`               | Changes only on rename                                                 |
 | `image_counts`             | Every status present                                                   |
@@ -93,6 +97,18 @@ included, is `422`.
 Rules:
 
 - List is oldest first.
+- `type` is matched exactly and never trimmed or folded: missing, `null`,
+  `""`, a non-string, another case or surrounding spaces are `422`. Projects
+  created before types existed are `detection`. Every response that has a
+  project shows the same `type`.
+- Checks run `404`, then `422`, then `409`, then `500`; a failed request
+  changes nothing, so a failed `POST` creates no project and no folder, and a
+  failed `PATCH` leaves `updated_at` as it was.
+- `PATCH` with `type`, alone, with `name` or equal to the current type, is
+  `422`.
+- The type does not restrict shapes yet: until the segmentation and
+  classification labeling modes ship, every project accepts every shape, so a
+  box saved in a segmentation or classification project is accepted.
 - `name` is trimmed, cannot be blank, and is unique ignoring case. `PATCH`
   compares only with other projects, so a case-only rename works.
 - `POST` creates the project's own empty folder in the projects root
