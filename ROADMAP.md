@@ -19,7 +19,9 @@ links to its issue, and the issues of a version are grouped in a
 - [x] Projects home page ([#32](https://github.com/pqbas/aquarela/issues/32))
 - [x] Add images from the app ([#52](https://github.com/pqbas/aquarela/issues/52))
 - [x] Create and edit classes from the app ([#69](https://github.com/pqbas/aquarela/issues/69))
-- [ ] Polygons and points
+- [ ] Project types: detection, segmentation, classification ([#88](https://github.com/pqbas/aquarela/issues/88))
+- [ ] Polygons for segmentation ([#89](https://github.com/pqbas/aquarela/issues/89))
+- [ ] Classification labeling ([#90](https://github.com/pqbas/aquarela/issues/90))
 - [ ] Export to YOLO and COCO
 - [ ] Docker image and `uvx aquarela`
 
