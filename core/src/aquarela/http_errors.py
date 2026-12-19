@@ -2,7 +2,7 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
-from aquarela.domain.errors import (
+from aquarela.shared.errors import (
     ClassInUse,
     Conflict,
     DomainError,

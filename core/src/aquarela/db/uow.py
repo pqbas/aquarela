@@ -1,13 +1,13 @@
 from sqlalchemy import Engine
 from typing_extensions import Self
 
-from aquarela.db.sql.annotations import SqlAnnotationRepository
-from aquarela.db.sql.classes import SqlClassRepository
-from aquarela.db.sql.images import SqlImageRepository
-from aquarela.db.sql.projects import SqlProjectRepository
-from aquarela.storage.files import LocalImageFiles
-from aquarela.storage.folders import LocalProjectFolders
-from aquarela.storage.thumbnails import LocalThumbnails
+from aquarela.features.annotations.repository import SqlAnnotationRepository
+from aquarela.features.classes.repository import SqlClassRepository
+from aquarela.features.images.repository import SqlImageRepository
+from aquarela.features.images.storage import LocalImageFiles
+from aquarela.features.images.thumbnails import LocalThumbnails
+from aquarela.features.projects.repository import SqlProjectRepository
+from aquarela.features.projects.storage import LocalProjectFolders
 
 
 class SqlUnitOfWork:

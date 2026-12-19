@@ -7,7 +7,7 @@ import pytest
 from fastapi.testclient import TestClient
 from PIL import Image
 
-from aquarela.app import app
+from aquarela.main import app
 
 image_ids = itertools.count(1)
 

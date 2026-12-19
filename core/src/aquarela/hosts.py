@@ -4,7 +4,7 @@ from starlette.datastructures import Headers
 from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Receive, Scope, Send
 
-from aquarela.errors import body
+from aquarela.http_errors import body
 
 ALLOWED = {"localhost", "127.0.0.1", "[::1]"}
 

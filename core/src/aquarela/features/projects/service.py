@@ -1,9 +1,10 @@
 """Use cases of projects."""
 
-from aquarela.domain.errors import NameTaken
-from aquarela.domain.model import ImageStats, Project, ProjectSummary
-from aquarela.domain.ports import UnitOfWork
-from aquarela.ids import new_id, now_ms
+from aquarela.features.images.domain import ImageStats
+from aquarela.features.projects.domain import Project, ProjectSummary
+from aquarela.shared.errors import NameTaken
+from aquarela.shared.ids import new_id, now_ms
+from aquarela.shared.uow import UnitOfWork
 
 
 def list_projects(uow: UnitOfWork) -> list[ProjectSummary]:

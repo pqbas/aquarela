@@ -1,8 +1,9 @@
 """Use cases of the shapes of an image."""
 
-from aquarela.domain.errors import InvalidInput
-from aquarela.domain.model import Annotations, Image, Shape, corners
-from aquarela.domain.ports import UnitOfWork
+from aquarela.features.annotations.domain import Annotations, Shape, corners
+from aquarela.features.images.domain import Image
+from aquarela.shared.errors import InvalidInput
+from aquarela.shared.uow import UnitOfWork
 
 
 def get_annotations(uow: UnitOfWork, iid: str) -> Annotations:

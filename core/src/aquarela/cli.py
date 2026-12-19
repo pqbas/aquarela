@@ -4,7 +4,7 @@ import webbrowser
 
 import uvicorn
 
-from aquarela.app import app
+from aquarela.main import app
 
 
 def main(argv: list[str] | None = None) -> None:

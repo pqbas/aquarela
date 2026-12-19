@@ -3,9 +3,9 @@ from collections import Counter
 
 from sqlalchemy import Connection, bindparam, text
 
-from aquarela.domain.errors import VersionConflict
-from aquarela.domain.model import Annotations, Shape
-from aquarela.ids import now_ms
+from aquarela.features.annotations.domain import Annotations, Shape
+from aquarela.shared.errors import VersionConflict
+from aquarela.shared.ids import now_ms
 
 STALE = "The annotations changed since you loaded them."
 

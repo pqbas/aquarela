@@ -4,10 +4,11 @@ from collections.abc import Mapping
 from enum import Enum
 from typing import Literal
 
-from aquarela.domain.errors import ClassInUse, NameTaken, NotFound
-from aquarela.domain.model import KEYS, PALETTE, ClassView, LabelClass, Shape
-from aquarela.domain.ports import UnitOfWork
-from aquarela.ids import new_id
+from aquarela.features.annotations.domain import Shape
+from aquarela.features.classes.domain import KEYS, PALETTE, ClassView, LabelClass
+from aquarela.shared.errors import ClassInUse, NameTaken, NotFound
+from aquarela.shared.ids import new_id
+from aquarela.shared.uow import UnitOfWork
 
 
 class Pick(Enum):

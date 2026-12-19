@@ -9,7 +9,7 @@ from pathlib import Path
 
 from PIL import Image, ImageOps
 
-from aquarela.domain.errors import Unsupported
+from aquarela.shared.errors import Unsupported
 
 LONGER_SIDE = 384
 ALPHA_MODES = {"RGBA", "LA", "PA", "RGBa", "La"}

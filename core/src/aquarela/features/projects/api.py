@@ -1,9 +1,9 @@
 from fastapi import APIRouter, Response
 
-from aquarela.api.deps import Uow
-from aquarela.api.schemas import Name, ProjectOut, ProjectSummaryOut
-from aquarela.domain.model import Project, ProjectSummary
-from aquarela.services import projects
+from aquarela.deps import Uow
+from aquarela.features.projects import service as projects
+from aquarela.features.projects.domain import Project, ProjectSummary
+from aquarela.features.projects.schemas import Name, ProjectOut, ProjectSummaryOut
 
 router = APIRouter(prefix="/api/projects")
 

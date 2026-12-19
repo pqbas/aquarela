@@ -3,15 +3,18 @@
 import pytest
 from fakes import FakeUnitOfWork
 
-from aquarela.domain.errors import (
+from aquarela.features.annotations import service as annotations
+from aquarela.features.classes import service as classes
+from aquarela.features.images import service as images
+from aquarela.features.images.domain import Image
+from aquarela.features.projects import service as projects
+from aquarela.shared.errors import (
     ClassInUse,
     InvalidInput,
     NameTaken,
     NotFound,
     VersionConflict,
 )
-from aquarela.domain.model import Image
-from aquarela.services import annotations, classes, images, projects
 
 
 @pytest.fixture

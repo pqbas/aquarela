@@ -2,7 +2,7 @@ import asyncio
 
 import pytest
 
-from aquarela.app import app
+from aquarela.main import app
 
 
 def call_without_host_header(path: str) -> tuple[int, bytes]:

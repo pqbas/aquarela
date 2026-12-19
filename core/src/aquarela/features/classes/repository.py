@@ -1,8 +1,8 @@
 from sqlalchemy import Connection, text
 from sqlalchemy.exc import IntegrityError
 
-from aquarela.domain.errors import KeyTaken, NameTaken, NotFound
-from aquarela.domain.model import LabelClass
+from aquarela.features.classes.domain import LabelClass
+from aquarela.shared.errors import KeyTaken, NameTaken, NotFound
 
 NAME_TAKEN = "Another class already has that name."
 KEY_TAKEN = "Another class already uses that key."
