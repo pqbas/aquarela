@@ -11,35 +11,36 @@ from PIL import Image as PILImage
 
 from aquarela import thumbnails
 from aquarela.domain.errors import InvalidInput, NotFound, StorageError
-from aquarela.domain.model import STATUSES, Image, ImagePage
+from aquarela.domain.model import STATUSES, Image, ImagePage, ImageWithShapes, Project
 from aquarela.domain.ports import UnitOfWork
 from aquarela.ids import new_id, now_ms
 from aquarela.uploads import Unsupported, clean_name, image_size, name_key
 
 
 def list_images(
-    uow: UnitOfWork, pid: str, status: str | None, cursor: str | None, limit: int
+    uow: UnitOfWork,
+    pid: str,
+    status: str | None,
+    cursor: str | None,
+    limit: int,
+    with_shapes: bool = False,
 ) -> ImagePage:
-    with uow:
-        uow.projects.get(pid)
-        return uow.images.page(pid, status, cursor, limit)
-
-
-def list_images_with_shapes(
-    uow: UnitOfWork, pid: str, status: str | None, cursor: str | None, limit: int
-) -> tuple[ImagePage, dict[str, list[dict]]]:
-    """One page of images and the shapes of each, in two queries."""
+    """One page of images, with the shapes of each when `with_shapes` is set."""
     with uow:
         uow.projects.get(pid)
         page = uow.images.page(pid, status, cursor, limit)
-        return page, uow.annotations.shapes_of([i.id for i in page.items])
+        if with_shapes:
+            shapes = uow.annotations.shapes_of([i.id for i in page.items])
+            page.items = [
+                ImageWithShapes(**vars(i), shapes=shapes.get(i.id, []))
+                for i in page.items
+            ]
+        return page
 
 
 def thumbnail(uow: UnitOfWork, iid: str) -> bytes:
     """The JPEG thumbnail of an image, made once and then read from the cache."""
-    with uow:
-        image = uow.images.get(iid)
-    path = image_file(uow, iid)
+    image, path = _locate(uow, iid)
     cached = thumbnails.cached_path(image.project_id, iid)
     try:
         return cached.read_bytes()
@@ -60,9 +61,17 @@ def get_image(uow: UnitOfWork, iid: str) -> Image:
 
 def image_file(uow: UnitOfWork, iid: str) -> Path:
     """The file of an image, which must still be inside its project folder."""
+    return _locate(uow, iid)[1]
+
+
+def _locate(uow: UnitOfWork, iid: str) -> tuple[Image, Path]:
     with uow:
         image = uow.images.get(iid)
         project = uow.projects.get(image.project_id)
+    return image, _file_of(project, image)
+
+
+def _file_of(project: Project, image: Image) -> Path:
     root = Path(project.path)
     path = (root / image.name).resolve()
     if not path.is_relative_to(root) or not path.is_file():
@@ -107,19 +116,16 @@ class Upload:
 _upload_lock = threading.Lock()
 
 
-def project_folder(uow: UnitOfWork, pid: str) -> Path:
-    """The folder of an existing project, or `NotFound`."""
-    with uow:
-        return Path(uow.projects.get(pid).path)
-
-
 def add_images(
-    uow: UnitOfWork, pid: str, folder: Path, files: list[SentFile], max_bytes: int
+    uow: UnitOfWork, pid: str, files: list[SentFile], max_bytes: int
 ) -> Upload:
     """Copy each acceptable file into the project folder and store its row.
 
-    Files are handled one by one, so one bad file never stops the others.
+    Files are handled one by one, each in its own transaction, so one bad file
+    never stops the others.
     """
+    with uow:
+        folder = Path(uow.projects.get(pid).path)
     if not folder.is_dir():
         raise StorageError("The project folder is missing.")
     result = Upload()

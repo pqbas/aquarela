@@ -5,7 +5,7 @@ from enum import Enum
 from typing import Literal
 
 from aquarela.domain.errors import ClassInUse, InvalidInput, NameTaken, NotFound
-from aquarela.domain.model import LabelClass
+from aquarela.domain.model import ClassView, LabelClass
 from aquarela.domain.ports import UnitOfWork
 from aquarela.ids import new_id
 
@@ -34,17 +34,12 @@ class Pick(Enum):
 FREE = Pick.FREE
 
 
-def list_classes(uow: UnitOfWork, pid: str) -> list[LabelClass]:
+def list_classes(uow: UnitOfWork, pid: str) -> list[ClassView]:
+    """The classes of the project in panel order, with how many shapes use each."""
     with uow:
         uow.projects.get(pid)
-        return uow.classes.get_all(pid)
-
-
-def shape_counts(uow: UnitOfWork, pid: str) -> dict[str, int]:
-    """How many saved shapes use each class of the project."""
-    with uow:
-        uow.projects.get(pid)
-        return uow.annotations.shape_counts(pid)
+        counts = uow.annotations.shape_counts(pid)
+        return [_view(c, counts) for c in uow.classes.get_all(pid)]
 
 
 def create_class(
@@ -53,7 +48,7 @@ def create_class(
     name: str,
     color: str | Literal[Pick.FREE] = FREE,
     key: str | None | Literal[Pick.FREE] = FREE,
-) -> LabelClass:
+) -> ClassView:
     """Add a class at the end of the panel, picking a free color or key if asked."""
     with uow:
         uow.projects.get(pid)
@@ -66,7 +61,7 @@ def create_class(
         label_class = LabelClass(new_id(), pid, name, color, key, len(others))
         uow.classes.add(label_class)
         uow.commit()
-        return label_class
+        return _view(label_class, {})
 
 
 def update_class(
@@ -75,7 +70,7 @@ def update_class(
     cid: str,
     changes: Mapping[str, str | None],
     position: int | None = None,
-) -> LabelClass:
+) -> ClassView:
     """Apply `changes` to name, color or key and optionally move to `position`."""
     if set(changes) - set(FIELDS):
         raise InvalidInput(f"Only {', '.join(FIELDS)} can change.")
@@ -93,8 +88,9 @@ def update_class(
         uow.classes.update(label_class)
         for other in moved:
             uow.classes.update(other)
+        counts = uow.annotations.shape_counts(pid)
         uow.commit()
-        return label_class
+        return _view(label_class, counts)
 
 
 def delete_class(
@@ -116,6 +112,10 @@ def delete_class(
                 other.position = index
                 uow.classes.update(other)
         uow.commit()
+
+
+def _view(label_class: LabelClass, counts: dict[str, int]) -> ClassView:
+    return ClassView(**vars(label_class), shapes=counts.get(label_class.id, 0))
 
 
 def _uses(shapes: list[dict], cid: str) -> int:
