@@ -1,13 +1,9 @@
 """Use cases of projects."""
 
-from pathlib import Path
-
 from aquarela.domain.errors import NameTaken
 from aquarela.domain.model import ImageStats, Project, ProjectSummary
 from aquarela.domain.ports import UnitOfWork
 from aquarela.ids import new_id, now_ms
-from aquarela.storage import thumbnails
-from aquarela.storage.folders import create_folder, move_to_trash, remove_empty_folder
 
 
 def list_projects(uow: UnitOfWork) -> list[ProjectSummary]:
@@ -45,16 +41,16 @@ def create_project(uow: UnitOfWork, name: str) -> Project:
     """Create a project with its own new, empty folder under the projects root."""
     with uow:
         _check_name_free(uow, name)
-    folder = create_folder(name)
+    folder = uow.folders.create(name)
     now = now_ms()
-    project = Project(new_id(), name, str(folder), now, now, owns_folder=True)
+    project = Project(new_id(), name, folder, now, now, owns_folder=True)
     try:
         with uow:
             _check_name_free(uow, name)
             uow.projects.add(project)
             uow.commit()
     except BaseException:
-        remove_empty_folder(folder)
+        uow.folders.remove_empty(folder)
         raise
     return project
 
@@ -79,9 +75,9 @@ def delete_project(uow: UnitOfWork, pid: str) -> None:
         project = uow.projects.get(pid)
         uow.projects.delete(pid)
         if project.owns_folder:
-            move_to_trash(Path(project.path))
+            uow.folders.trash(project.path)
         uow.commit()
-    thumbnails.remove_project(pid)
+    uow.thumbnails.remove_project(pid)
 
 
 def _check_name_free(uow: UnitOfWork, name: str, pid: str | None = None) -> None:

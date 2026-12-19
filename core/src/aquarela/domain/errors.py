@@ -17,6 +17,10 @@ class InvalidInput(DomainError):
     """The input breaks a business rule."""
 
 
+class Unsupported(InvalidInput):
+    """The file is not a readable JPEG, PNG, WebP or BMP matching its extension."""
+
+
 class StorageError(DomainError):
     """A project folder cannot be created or moved on disk."""
 

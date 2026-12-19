@@ -9,6 +9,8 @@ from pathlib import Path
 
 from PIL import Image, ImageOps
 
+from aquarela.domain.errors import Unsupported
+
 LONGER_SIDE = 384
 ALPHA_MODES = {"RGBA", "LA", "PA", "RGBa", "La"}
 
@@ -19,13 +21,32 @@ def cache_root() -> Path:
     return Path(configured or "~/.aquarela/cache").expanduser() / "thumbnails"
 
 
-def cached_path(project_id: str, image_id: str) -> Path:
+class LocalThumbnails:
+    """JPEG thumbnails made with Pillow and cached on this machine's disk."""
+
+    def get(self, project_id: str, image_id: str) -> bytes | None:
+        try:
+            return _cached_path(project_id, image_id).read_bytes()
+        except OSError:
+            return None
+
+    def render(self, path: Path, width: int, height: int) -> bytes:
+        """The thumbnail of the file at `path`, or `Unsupported`."""
+        try:
+            return render(path, width, height)
+        except (OSError, SyntaxError, ValueError, Image.DecompressionBombError):
+            raise Unsupported(path.name) from None
+
+    def put(self, project_id: str, image_id: str, data: bytes) -> None:
+        store(_cached_path(project_id, image_id), data)
+
+    def remove_project(self, project_id: str) -> None:
+        """Forget the thumbnails of a deleted project. Failing here is harmless."""
+        shutil.rmtree(cache_root() / project_id, ignore_errors=True)
+
+
+def _cached_path(project_id: str, image_id: str) -> Path:
     return cache_root() / project_id / f"{image_id}.jpg"
-
-
-def remove_project(project_id: str) -> None:
-    """Forget the thumbnails of a deleted project. Failing here is harmless."""
-    shutil.rmtree(cache_root() / project_id, ignore_errors=True)
 
 
 def thumbnail_size(width: int, height: int) -> tuple[int, int]:

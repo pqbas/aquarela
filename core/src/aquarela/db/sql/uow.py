@@ -5,6 +5,9 @@ from aquarela.db.sql.annotations import SqlAnnotationRepository
 from aquarela.db.sql.classes import SqlClassRepository
 from aquarela.db.sql.images import SqlImageRepository
 from aquarela.db.sql.projects import SqlProjectRepository
+from aquarela.storage.files import LocalImageFiles
+from aquarela.storage.folders import LocalProjectFolders
+from aquarela.storage.thumbnails import LocalThumbnails
 
 
 class SqlUnitOfWork:
@@ -15,6 +18,9 @@ class SqlUnitOfWork:
 
     def __init__(self, engine: Engine) -> None:
         self._engine = engine
+        self.folders = LocalProjectFolders()
+        self.files = LocalImageFiles()
+        self.thumbnails = LocalThumbnails()
 
     def __enter__(self) -> Self:
         self._conn = self._engine.connect()
