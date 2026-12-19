@@ -7,10 +7,13 @@ from fastapi.exception_handlers import http_exception_handler
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from starlette.exceptions import HTTPException
 
-from aquarela import errors
-from aquarela.api import annotations, classes, images, projects
+from aquarela import http_errors as errors
 from aquarela.config import limits_from_env
 from aquarela.db.engine import database_url, make_engine, migrate
+from aquarela.features.annotations import api as annotations
+from aquarela.features.classes import api as classes
+from aquarela.features.images import api as images
+from aquarela.features.projects import api as projects
 from aquarela.hosts import AllowedHosts, SameOrigin
 
 STATIC = Path(__file__).parent / "static"

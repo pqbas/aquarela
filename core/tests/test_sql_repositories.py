@@ -3,9 +3,12 @@
 import pytest
 
 from aquarela.db.engine import make_engine, migrate
-from aquarela.db.sql.uow import SqlUnitOfWork
-from aquarela.domain.errors import KeyTaken, NameTaken, NotFound, VersionConflict
-from aquarela.domain.model import Annotations, Image, LabelClass, Project
+from aquarela.db.uow import SqlUnitOfWork
+from aquarela.features.annotations.domain import Annotations
+from aquarela.features.classes.domain import LabelClass
+from aquarela.features.images.domain import Image
+from aquarela.features.projects.domain import Project
+from aquarela.shared.errors import KeyTaken, NameTaken, NotFound, VersionConflict
 
 
 @pytest.fixture

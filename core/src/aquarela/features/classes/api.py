@@ -2,10 +2,10 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, Query, Response
 
-from aquarela.api.deps import ProjectExists, Uow
-from aquarela.api.schemas import ClassIn, ClassOut, ClassPatch
-from aquarela.domain.model import ClassView
-from aquarela.services import classes
+from aquarela.deps import ProjectExists, Uow
+from aquarela.features.classes import service as classes
+from aquarela.features.classes.domain import ClassView
+from aquarela.features.classes.schemas import ClassIn, ClassOut, ClassPatch
 
 router = APIRouter(prefix="/api/projects/{pid}/classes", dependencies=[ProjectExists])
 

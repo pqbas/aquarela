@@ -1,6 +1,6 @@
 from fastapi.testclient import TestClient
 
-from aquarela.app import app
+from aquarela.main import app
 
 client = TestClient(app, base_url="http://localhost")
 

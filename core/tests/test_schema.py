@@ -2,7 +2,7 @@ import sqlite3
 
 from fastapi.testclient import TestClient
 
-from aquarela.app import app
+from aquarela.main import app
 
 
 def test_arranque_crea_todas_las_tablas_e_indices(tmp_path, monkeypatch):

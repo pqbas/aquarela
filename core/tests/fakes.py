@@ -3,23 +3,23 @@
 from collections import Counter
 from copy import deepcopy
 
-from aquarela.domain.errors import (
+from aquarela.features.annotations.domain import Annotations
+from aquarela.features.images.domain import (
+    STATUSES,
+    UNLABELED,
+    ImagePage,
+    ImageStats,
+)
+from aquarela.features.images.storage import LocalImageFiles
+from aquarela.features.images.thumbnails import LocalThumbnails
+from aquarela.features.projects.storage import LocalProjectFolders
+from aquarela.shared.errors import (
     Conflict,
     KeyTaken,
     NameTaken,
     NotFound,
     VersionConflict,
 )
-from aquarela.domain.model import (
-    STATUSES,
-    UNLABELED,
-    Annotations,
-    ImagePage,
-    ImageStats,
-)
-from aquarela.storage.files import LocalImageFiles
-from aquarela.storage.folders import LocalProjectFolders
-from aquarela.storage.thumbnails import LocalThumbnails
 
 
 class FakeRepository:

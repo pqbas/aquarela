@@ -5,16 +5,11 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import BinaryIO
 
-from aquarela.domain.errors import (
-    NameTaken,
-    NotFound,
-    StorageError,
-    Unsupported,
-)
-from aquarela.domain.files import clean_name, name_key
-from aquarela.domain.model import Image, ImagePage, ImageWithShapes
-from aquarela.domain.ports import UnitOfWork
-from aquarela.ids import new_id, now_ms
+from aquarela.features.images.domain import Image, ImagePage, ImageWithShapes
+from aquarela.shared.errors import NameTaken, NotFound, StorageError, Unsupported
+from aquarela.shared.files import clean_name, name_key
+from aquarela.shared.ids import new_id, now_ms
+from aquarela.shared.uow import UnitOfWork
 
 
 def list_images(

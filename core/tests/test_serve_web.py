@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from aquarela.app import app
+from aquarela.main import app
 
 CORE_DIR = Path(__file__).resolve().parent.parent
 HOST = "127.0.0.1"

@@ -1,7 +1,7 @@
 from sqlalchemy import Connection, text
 
-from aquarela.domain.errors import NotFound
-from aquarela.domain.model import Project
+from aquarela.features.projects.domain import Project
+from aquarela.shared.errors import NotFound
 
 
 def _to_entity(row) -> Project:

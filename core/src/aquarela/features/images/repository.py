@@ -1,7 +1,7 @@
 from sqlalchemy import Connection, text
 
-from aquarela.domain.errors import Conflict, NotFound
-from aquarela.domain.model import UNLABELED, Image, ImagePage, ImageStats
+from aquarela.features.images.domain import UNLABELED, Image, ImagePage, ImageStats
+from aquarela.shared.errors import Conflict, NotFound
 
 
 def _to_entity(row) -> Image:

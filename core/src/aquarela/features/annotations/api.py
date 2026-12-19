@@ -1,9 +1,13 @@
 from fastapi import APIRouter
 
-from aquarela.api.deps import ImageExists, Uow
-from aquarela.api.schemas import AnnotationsIn, AnnotationsOut, VersionOut
-from aquarela.domain.model import Annotations
-from aquarela.services import annotations
+from aquarela.deps import ImageExists, Uow
+from aquarela.features.annotations import service as annotations
+from aquarela.features.annotations.domain import Annotations
+from aquarela.features.annotations.schemas import (
+    AnnotationsIn,
+    AnnotationsOut,
+    VersionOut,
+)
 
 router = APIRouter(prefix="/api/images/{iid}/annotations")
 

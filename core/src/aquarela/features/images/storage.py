@@ -8,8 +8,8 @@ from typing import BinaryIO
 
 from PIL import Image
 
-from aquarela.domain.errors import NameTaken, NotFound, StorageError, Unsupported
-from aquarela.ids import new_id
+from aquarela.shared.errors import NameTaken, NotFound, StorageError, Unsupported
+from aquarela.shared.ids import new_id
 
 PIXEL_LIMIT = 178_956_970
 EXTENSIONS = {

@@ -9,17 +9,17 @@ from starlette.datastructures import FormData, UploadFile
 from starlette.exceptions import HTTPException
 from starlette.formparsers import MultiPartException
 
-from aquarela.api.deps import ProjectExists, Uow
-from aquarela.api.schemas import (
+from aquarela.deps import ProjectExists, Uow
+from aquarela.features.images import service as images
+from aquarela.features.images.domain import Image, ImagePage
+from aquarela.features.images.schemas import (
     ImageOut,
     ImagePageOut,
     PageQuery,
     StatusIn,
     UploadOut,
 )
-from aquarela.domain.errors import InvalidInput
-from aquarela.domain.model import Image, ImagePage
-from aquarela.services import images
+from aquarela.shared.errors import InvalidInput
 
 router = APIRouter(prefix="/api")
 

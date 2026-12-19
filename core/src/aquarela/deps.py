@@ -2,9 +2,10 @@ from typing import Annotated
 
 from fastapi import Depends, Request
 
-from aquarela.db.sql.uow import SqlUnitOfWork
-from aquarela.domain.ports import UnitOfWork
-from aquarela.services import images, projects
+from aquarela.db.uow import SqlUnitOfWork
+from aquarela.features.images import service as images
+from aquarela.features.projects import service as projects
+from aquarela.shared.uow import UnitOfWork
 
 
 def get_uow(request: Request) -> UnitOfWork:
