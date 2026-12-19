@@ -1,18 +1,18 @@
 import io
 import re
-from dataclasses import dataclass
+from typing import Annotated, Literal
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Query, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, Response
-from pydantic import BaseModel
+from pydantic import BaseModel, BeforeValidator, Field
 from starlette.datastructures import FormData, UploadFile
 from starlette.exceptions import HTTPException
 from starlette.formparsers import MultiPartException
 
-from aquarela.api.deps import Uow
+from aquarela.api.deps import ProjectExists, Uow
 from aquarela.domain.errors import InvalidInput
-from aquarela.domain.model import STATUSES, Image, Status
+from aquarela.domain.model import Image, Status
 from aquarela.services import images
 
 router = APIRouter(prefix="/api")
@@ -37,45 +37,38 @@ DEFAULT_LIMIT = 100
 THUMBNAIL_CACHE = "private, max-age=31536000, immutable"
 
 
-@dataclass(frozen=True)
-class PageQuery:
-    status: str | None
-    cursor: str | None
-    limit: int
-    with_shapes: bool
+def _digits(v: object) -> object:
+    if isinstance(v, str) and not v.isdigit():
+        raise ValueError("must be a whole number")
+    return int(v) if isinstance(v, str) else v
 
 
-def _one(request: Request, name: str) -> str | None:
-    values = request.query_params.getlist(name)
-    if len(values) > 1:
-        raise InvalidInput(f"{name}: give it once")
-    return values[0] if values else None
+Limit = Annotated[int, BeforeValidator(_digits), Field(ge=1, le=MAX_LIMIT)]
 
 
-def _page_query(request: Request) -> PageQuery:
-    """The list's parameters, checked after the project so `404` comes first."""
-    status = _one(request, "status")
-    if status is not None and status not in STATUSES:
-        raise InvalidInput(f"status: must be one of {', '.join(STATUSES)}")
-    limit = _one(request, "limit")
-    if limit is not None and not (limit.isdigit() and 1 <= int(limit) <= MAX_LIMIT):
-        raise InvalidInput(f"limit: must be a whole number from 1 to {MAX_LIMIT}")
-    include = request.query_params.getlist("include")
-    if include not in ([], ["shapes"]):
-        raise InvalidInput("include: the only value is shapes, given once")
-    return PageQuery(
-        status, _one(request, "cursor"), int(limit or DEFAULT_LIMIT), bool(include)
-    )
+class PageQuery(BaseModel):
+    """The list's parameters, each given at most once."""
+
+    status: list[Status] = Field(default=[], max_length=1)
+    cursor: list[str] = Field(default=[], max_length=1)
+    limit: list[Limit] = Field(default=[DEFAULT_LIMIT], max_length=1)
+    include: list[Literal["shapes"]] = Field(default=[], max_length=1)
+
+    @property
+    def page(self) -> tuple[str | None, str | None, int]:
+        return (
+            next(iter(self.status), None),
+            next(iter(self.cursor), None),
+            self.limit[0],
+        )
 
 
-@router.get("/projects/{pid}/images")
-def list_images(pid: str, request: Request, uow: Uow) -> dict:
-    images.project_folder(uow, pid)
-    q = _page_query(request)
-    if not q.with_shapes:
-        page = images.list_images(uow, pid, q.status, q.cursor, q.limit)
+@router.get("/projects/{pid}/images", dependencies=[ProjectExists])
+def list_images(pid: str, q: Annotated[PageQuery, Query()], uow: Uow) -> dict:
+    if not q.include:
+        page = images.list_images(uow, pid, *q.page)
         return {"items": [image_out(i) for i in page.items], "next": page.next}
-    page, shapes = images.list_images_with_shapes(uow, pid, q.status, q.cursor, q.limit)
+    page, shapes = images.list_images_with_shapes(uow, pid, *q.page)
     return {
         "items": [image_out(i) | {"shapes": shapes.get(i.id, [])} for i in page.items],
         "next": page.next,

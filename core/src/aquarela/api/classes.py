@@ -1,12 +1,12 @@
 from typing import Annotated, ClassVar, Literal
 
-from fastapi import APIRouter, Depends, Query, Response
+from fastapi import APIRouter, Query, Response
 from pydantic import BaseModel, Field, StrictInt, model_validator
 
-from aquarela.api.deps import Uow
+from aquarela.api.deps import ProjectExists, Uow
 from aquarela.api.schemas import Color, Key, NonBlank
 from aquarela.domain.model import LabelClass
-from aquarela.services import classes, projects
+from aquarela.services import classes
 
 router = APIRouter(prefix="/api/projects/{pid}/classes")
 
@@ -49,11 +49,6 @@ class ClassPatch(NotNull):
         return {f: getattr(self, f) for f in ("name", "color", "key") if f in sent}
 
 
-def existing_project(pid: str, uow: Uow) -> None:
-    """Answer 404 for a missing project before the body is checked."""
-    projects.get_project(uow, pid)
-
-
 def class_out(c: LabelClass, shapes: int) -> dict:
     return {
         "id": c.id,
@@ -65,7 +60,7 @@ def class_out(c: LabelClass, shapes: int) -> dict:
     }
 
 
-ProjectChecked = [Depends(existing_project)]
+ProjectChecked = [ProjectExists]
 
 
 @router.get("", dependencies=ProjectChecked)

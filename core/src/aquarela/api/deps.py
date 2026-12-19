@@ -4,6 +4,7 @@ from fastapi import Depends, Request
 
 from aquarela.db.sql.uow import SqlUnitOfWork
 from aquarela.domain.ports import UnitOfWork
+from aquarela.services import images, projects
 
 
 def get_uow(request: Request) -> UnitOfWork:
@@ -12,3 +13,18 @@ def get_uow(request: Request) -> UnitOfWork:
 
 
 Uow = Annotated[UnitOfWork, Depends(get_uow)]
+
+
+def _project_exists(pid: str, uow: Uow) -> None:
+    projects.get_project(uow, pid)
+
+
+def _image_exists(iid: str, uow: Uow) -> None:
+    images.get_image(uow, iid)
+
+
+ProjectExists = Depends(_project_exists)
+"""Answer 404 for a missing project before the query or body is checked."""
+
+ImageExists = Depends(_image_exists)
+"""Answer 404 for a missing image before the query or body is checked."""
