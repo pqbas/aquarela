@@ -1,19 +1,11 @@
 from fastapi import APIRouter, Response
-from pydantic import BaseModel, ConfigDict
 
 from aquarela.api.deps import Uow
-from aquarela.api.schemas import NonBlank
+from aquarela.api.schemas import Name
 from aquarela.domain.model import Project, ProjectSummary
 from aquarela.services import projects
 
 router = APIRouter(prefix="/api/projects")
-
-
-class Name(BaseModel):
-    """The body of `POST` and `PATCH`: a name only, never a folder."""
-
-    model_config = ConfigDict(extra="forbid")
-    name: NonBlank
 
 
 def project_out(p: Project) -> dict:
