@@ -1,7 +1,7 @@
 """Use cases of projects."""
 
 from aquarela.features.images.domain import ImageStats
-from aquarela.features.projects.domain import Project, ProjectSummary
+from aquarela.features.projects.domain import Project, ProjectSummary, ProjectType
 from aquarela.shared.errors import NameTaken
 from aquarela.shared.ids import new_id, now_ms
 from aquarela.shared.uow import UnitOfWork
@@ -38,13 +38,15 @@ def _summary(project: Project, stats: ImageStats) -> ProjectSummary:
     )
 
 
-def create_project(uow: UnitOfWork, name: str) -> Project:
+def create_project(
+    uow: UnitOfWork, name: str, type: ProjectType = "detection"
+) -> Project:
     """Create a project with its own new, empty folder under the projects root."""
     with uow:
         _check_name_free(uow, name)
     folder = uow.folders.create(name)
     now = now_ms()
-    project = Project(new_id(), name, folder, now, now, owns_folder=True)
+    project = Project(new_id(), name, folder, now, now, owns_folder=True, type=type)
     try:
         with uow:
             _check_name_free(uow, name)

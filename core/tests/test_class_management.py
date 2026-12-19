@@ -319,7 +319,9 @@ def test_with_labels_false_behaves_as_default(client, project, used):
 
 @pytest.mark.parametrize("suffix", ["", "?with_labels=true"])
 def test_delete_missing_or_foreign_class_is_404(client, project, suffix):
-    other = client.post("/api/projects", json={"name": "Dogs"}).json()
+    other = client.post(
+        "/api/projects", json={"name": "Dogs", "type": "detection"}
+    ).json()
     foreign = new(client, other, "x")
     assert client.delete(curl(project, MISSING) + suffix).status_code == 404
     assert client.delete(curl(project, foreign["id"]) + suffix).status_code == 404
@@ -327,7 +329,9 @@ def test_delete_missing_or_foreign_class_is_404(client, project, suffix):
 
 
 def test_patch_foreign_class_is_404(client, project):
-    other = client.post("/api/projects", json={"name": "Dogs"}).json()
+    other = client.post(
+        "/api/projects", json={"name": "Dogs", "type": "detection"}
+    ).json()
     foreign = new(client, other, "x")
     r = client.patch(curl(project, foreign["id"]), json={"name": "y"})
     assert r.status_code == 404 and code(r) == "not_found"

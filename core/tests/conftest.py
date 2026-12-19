@@ -61,6 +61,6 @@ def add_images(db_path):
 
 @pytest.fixture
 def project(client):
-    r = client.post("/api/projects", json={"name": "Cats"})
+    r = client.post("/api/projects", json={"name": "Cats", "type": "detection"})
     assert r.status_code == 201
     return r.json()

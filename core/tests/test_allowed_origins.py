@@ -29,7 +29,9 @@ def assert_invalid_origin(r):
 @pytest.mark.parametrize("headers, host", PASSING)
 def test_missing_or_matching_origin_passes(client, headers, host):
     r = client.post(
-        "/api/projects", json={"name": "Cats"}, headers={**headers, "Host": host}
+        "/api/projects",
+        json={"name": "Cats", "type": "detection"},
+        headers={**headers, "Host": host},
     )
     assert r.status_code == 201
 
@@ -37,7 +39,9 @@ def test_missing_or_matching_origin_passes(client, headers, host):
 @pytest.mark.parametrize("origin, host", REJECTED)
 def test_other_origin_gets_403_invalid_origin(client, origin, host):
     r = client.post(
-        "/api/projects", json={"name": "Cats"}, headers={"Origin": origin, "Host": host}
+        "/api/projects",
+        json={"name": "Cats", "type": "detection"},
+        headers={"Origin": origin, "Host": host},
     )
     assert_invalid_origin(r)
     assert client.get("/api/projects").json() == []
@@ -82,7 +86,7 @@ def test_a_cross_site_upload_form_adds_nothing(client, project):
 def test_bad_host_is_checked_before_the_origin(client):
     r = client.post(
         "/api/projects",
-        json={"name": "Cats"},
+        json={"name": "Cats", "type": "detection"},
         headers={"Host": "evil.com", "Origin": "http://evil.com"},
     )
     assert r.status_code == 400 and r.json()["error"]["code"] == "invalid_host"

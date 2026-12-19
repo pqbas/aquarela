@@ -104,8 +104,8 @@ def legacy_project(client, db_path, tmp_path):
     now = int(time.time() * 1000)
     con = sqlite3.connect(db_path)
     con.execute(
-        "INSERT INTO projects (id, name, root_path, owns_folder, created_at, updated_at) "
-        "VALUES ('old1', 'Old', ?, 0, ?, ?)",
+        "INSERT INTO projects (id, name, type, root_path, owns_folder, created_at, updated_at) "
+        "VALUES ('old1', 'Old', 'detection', ?, 0, ?, ?)",
         (str(folder.resolve()), now, now),
     )
     con.commit()

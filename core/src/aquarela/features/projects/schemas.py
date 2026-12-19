@@ -2,20 +2,27 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, model_validator
 
-from aquarela.features.projects.domain import ProjectSummary
+from aquarela.features.projects.domain import ProjectSummary, ProjectType
 from aquarela.shared.schemas import NonBlank, Out
 
 
-class Name(BaseModel):
-    """The body of `POST` and `PATCH` of a project: a name only, never a folder."""
+class ProjectPatch(BaseModel):
+    """The body of `PATCH` of a project: a name only, never a folder or a type."""
 
     model_config = ConfigDict(extra="forbid")
     name: NonBlank
 
 
+class ProjectIn(ProjectPatch):
+    """The body of `POST` of a project: a name and a type, never a folder."""
+
+    type: ProjectType
+
+
 class ProjectOut(Out):
     id: str
     name: str
+    type: ProjectType
     path: str
     created_at: int
     updated_at: int

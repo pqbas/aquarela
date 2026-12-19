@@ -12,6 +12,7 @@ def _to_entity(row) -> Project:
         created_at=row.created_at,
         updated_at=row.updated_at,
         owns_folder=bool(row.owns_folder),
+        type=row.type,
     )
 
 
@@ -37,8 +38,9 @@ class SqlProjectRepository:
         self._conn.execute(
             text(
                 "INSERT INTO projects "
-                "(id, name, root_path, owns_folder, created_at, updated_at) "
-                "VALUES (:id, :name, :path, :owns_folder, :created_at, :updated_at)"
+                "(id, name, type, root_path, owns_folder, created_at, updated_at) "
+                "VALUES (:id, :name, :type, :path, :owns_folder, :created_at, "
+                ":updated_at)"
             ),
             vars(project),
         )

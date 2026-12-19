@@ -1,7 +1,9 @@
 """Projects: entities and the contracts of their storage."""
 
 from dataclasses import dataclass
-from typing import NamedTuple, Protocol
+from typing import Literal, NamedTuple, Protocol
+
+ProjectType = Literal["detection", "segmentation", "classification"]
 
 
 @dataclass
@@ -9,6 +11,7 @@ class Project:
     """A set of images to label, kept in the folder at `path`.
 
     `owns_folder` is true when Aquarela created the folder for the project.
+    `type` is set on creation and never changes.
     """
 
     id: str
@@ -17,6 +20,7 @@ class Project:
     created_at: int
     updated_at: int
     owns_folder: bool = False
+    type: ProjectType = "detection"
 
 
 class ProjectSummary(NamedTuple):

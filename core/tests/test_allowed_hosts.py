@@ -64,7 +64,9 @@ def test_bad_host_beats_validation_errors(client):
 
 def test_bad_host_does_not_write(client, projects_dir):
     r = client.post(
-        "/api/projects", json={"name": "Cats"}, headers={"Host": "evil.com"}
+        "/api/projects",
+        json={"name": "Cats", "type": "detection"},
+        headers={"Host": "evil.com"},
     )
     assert r.status_code == 400
     assert client.get("/api/projects").json() == []
