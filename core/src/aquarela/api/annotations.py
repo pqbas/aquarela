@@ -1,15 +1,15 @@
-from typing import Annotated, Any, Literal
+from typing import Annotated, Literal
 
-from fastapi import APIRouter, Body
-from pydantic import BaseModel, ConfigDict, Field, Strict, TypeAdapter, ValidationError
+from fastapi import APIRouter
+from pydantic import BaseModel, ConfigDict, Field, Strict, StrictFloat, StrictInt
 
-from aquarela.api.deps import Uow
-from aquarela.domain.errors import InvalidInput
-from aquarela.services import annotations, images
+from aquarela.api.deps import ImageExists, Uow
+from aquarela.services import annotations
 
 router = APIRouter(prefix="/api/images/{iid}/annotations")
 
-Num = Annotated[float, Strict()]
+Num = StrictInt | StrictFloat
+Size = Annotated[StrictInt, Field(gt=0)] | Annotated[StrictFloat, Field(gt=0)]
 
 
 class Shape(BaseModel):
@@ -22,8 +22,8 @@ class Box(Shape):
     type: Literal["box"]
     x: Num
     y: Num
-    w: Num = Field(gt=0)
-    h: Num = Field(gt=0)
+    w: Size
+    h: Size
 
 
 class Polygon(Shape):
@@ -41,14 +41,8 @@ class AnnotationsIn(BaseModel):
     version: Annotated[int, Strict()]
     shapes: list[Annotated[Box | Polygon | Point, Field(discriminator="type")]]
 
-
-def _parse(data: Any) -> AnnotationsIn:
-    try:
-        return TypeAdapter(AnnotationsIn).validate_python(data)
-    except ValidationError as exc:
-        first = exc.errors()[0]
-        where = ".".join(str(p) for p in first["loc"])
-        raise InvalidInput(f"{where}: {first['msg']}".strip(": ")) from exc
+    def shape_dicts(self) -> list[dict]:
+        return [shape.model_dump() for shape in self.shapes]
 
 
 @router.get("")
@@ -57,9 +51,7 @@ def get_annotations(iid: str, uow: Uow) -> dict:
     return {"version": saved.version, "shapes": saved.shapes}
 
 
-@router.put("")
-def put_annotations(iid: str, uow: Uow, data: Annotated[Any, Body()] = None) -> dict:
-    images.get_image(uow, iid)
-    body = _parse(data)
-    saved = annotations.save_annotations(uow, iid, body.version, data["shapes"])
+@router.put("", dependencies=[ImageExists])
+def put_annotations(iid: str, data: AnnotationsIn, uow: Uow) -> dict:
+    saved = annotations.save_annotations(uow, iid, data.version, data.shape_dicts())
     return {"version": saved.version}
