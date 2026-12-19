@@ -1,191 +1,157 @@
 # API
 
-Version 0.1. The core serves a JSON API under `/api`. All coordinates are in
-image pixels. IDs are ULIDs, so they are unique, sortable and can be created
-in the browser. Times are Unix milliseconds.
+Version 0.1. JSON under `/api`. Coordinates are image pixels, IDs are ULIDs,
+times are Unix milliseconds.
 
-Unless an endpoint says otherwise, a successful `GET`, `PATCH` or `PUT` answers
-`200` with the resource, `POST` answers `201` with the new resource, and
-`DELETE` answers `204` with no body.
+Unless stated otherwise, `GET`, `PATCH` and `PUT` answer `200` with the
+resource, `POST` answers `201` with the new resource, and `DELETE` answers
+`204` with no body.
+
+## Global
+
+### Host and origin
+
+- **Host.** The core listens on `127.0.0.1` and accepts only `Host` values
+  `localhost`, `127.0.0.1` or `[::1]`, any port, any letter case. Any other
+  host, or none, gets `400 invalid_host` on every path, the web app included.
+- **Origin.** Applies to every `POST`, `PUT`, `PATCH` and `DELETE`, after the
+  host check. No `Origin` header passes. Otherwise it must be exactly
+  `http://` plus the request's `Host`, ignoring case; anything else
+  (`https://…`, another port, `null`) gets `403 invalid_origin`.
+- The core sends no CORS headers. The Vite dev proxy must keep `changeOrigin`
+  off so `Host` and `Origin` match.
+
+### Errors
+
+```json
+{"error": {"code": "version_conflict", "message": "…"}}
+```
+
+Clients act on `code`; `message` is for people and may change. `details` is
+present only for `class_in_use`.
+
+| Code               | Status | When                                                           |
+| ------------------ | ------ | -------------------------------------------------------------- |
+| `invalid_host`     | 400    | `Host` is not a name of this machine                           |
+| `invalid_origin`   | 403    | A write comes from another origin                              |
+| `not_found`        | 404    | Project, class, image or file does not exist                   |
+| `name_taken`       | 409    | Another project, or class in the project, has that name        |
+| `key_taken`        | 409    | Another class in the project uses that key                     |
+| `class_in_use`     | 409    | Deleting a class that some shape uses                          |
+| `version_conflict` | 409    | Annotations changed since the client read them                 |
+| `invalid_request`  | 422    | Body or parameter missing or not valid                         |
+| `storage_error`    | 500    | Project folder cannot be created, used or sent to the trash    |
+| `name_taken`, `unsupported_file`, `file_too_large`, `storage_error` | — | Per-file errors inside `failed` when adding images |
+
+### Pagination
+
+Cursor based. `limit` is 1 to 1000, default 100. The response is
+`{items, next}`; `next` is `null` on the last page, otherwise pass it back
+unchanged as `cursor`.
 
 ## Health
 
-```
-GET    /api/health                    Plain text "ok" when the server is running
-```
+| Method | Path          | Response               |
+| ------ | ------------- | ---------------------- |
+| GET    | `/api/health` | Plain text `ok`        |
 
 ## Projects
 
-```
-GET    /api/projects                  List projects, oldest first, with image counts
-POST   /api/projects                  Create a project and its folder  {name}
-GET    /api/projects/{pid}            Project detail with image counts by status
-PATCH  /api/projects/{pid}            Rename  {name}
-DELETE /api/projects/{pid}            Delete the project, sending its folder to the trash
-```
+| Method | Path                  | Request       | Response       | Errors                       |
+| ------ | --------------------- | ------------- | -------------- | ---------------------------- |
+| GET    | `/api/projects`       | —             | `ProjectSummary[]` | —                        |
+| POST   | `/api/projects`       | `ProjectIn`   | `Project`      | 409 `name_taken`, 422, 500   |
+| GET    | `/api/projects/{pid}` | —             | `ProjectSummary` | 404                        |
+| PATCH  | `/api/projects/{pid}` | `ProjectIn`   | `Project`      | 404, 409 `name_taken`, 422   |
+| DELETE | `/api/projects/{pid}` | —             | 204            | 404, 500                     |
 
-A project:
+**ProjectIn**: `{"name": "Cats"}`. Only `name`; any other field, `path`
+included, is `422`.
 
-```json
-{"id": "01JA…", "name": "Cats", "path": "/home/ana/cats", "created_at": 1730000000000, "updated_at": 1730000000000}
-```
-
-The list and the detail add the image counts, with every status present:
+**Project**
 
 ```json
-{"id": "01JA…", …, "image_counts": {"todo": 120, "in_progress": 3, "in_review": 0, "done": 40}}
+{"id": "01JA…", "name": "Cats", "path": "/home/ana/aquarela/Cats", "created_at": 1730000000000, "updated_at": 1730000000000}
 ```
 
-The list and the detail also add three summary fields:
+**ProjectSummary**: `Project` plus
 
 ```json
-{"id": "01JA…", …, "edited_at": 1730000500000, "cover_image_id": "01JC…", "first_unlabeled_image_id": "01JC…"}
+{"image_counts": {"todo": 120, "in_progress": 3, "in_review": 0, "done": 40},
+ "edited_at": 1730000500000, "cover_image_id": "01JC…", "first_unlabeled_image_id": "01JC…"}
 ```
 
-- `edited_at` is the latest `updated_at` among the project, its images and its
-  annotations, so renaming, changing a status and saving annotations all move it.
-  `updated_at` keeps changing only on rename.
-- `cover_image_id` is the first image by `id`, or `null` with no images.
-- `first_unlabeled_image_id` is the first image by `id` whose status is `todo`
-  or `in_progress`, or `null` when there is none.
+| Field                      | Notes                                                                  |
+| -------------------------- | ---------------------------------------------------------------------- |
+| `path`                     | Read-only absolute path of the project folder; never changes           |
+| `updated_at`               | Changes only on rename                                                 |
+| `image_counts`             | Every status present                                                   |
+| `edited_at`                | Latest `updated_at` of the project, its images and its annotations     |
+| `cover_image_id`           | First image by `id`, or `null`                                         |
+| `first_unlabeled_image_id` | First image by `id` with status `todo` or `in_progress`, or `null`     |
 
-- `name` cannot be blank. Leading and trailing spaces are removed.
-- `name` is unique among projects, ignoring letter case, or the server answers
-  `409 name_taken`. `PATCH` checks it too, against the other projects only,
-  so a project can be renamed to its own name with another letter case.
-  Projects that already share a name are kept.
-- The body of `POST` and `PATCH` is `{name}` only. Any other field, `path`
-  included, is rejected with `422 invalid_request`. The user never chooses a
-  folder.
-- `path` is read-only. It is the absolute path of the folder that holds the
-  project's images.
+Rules:
 
-### The project folder
-
-Creating a project also creates its own empty folder inside the projects
-root, `~/aquarela` by default, or the folder in `AQUARELA_PROJECTS_DIR`. The
-root is created when a project is created, not at startup. When it cannot be
-created or is not a folder, for example a file, creating a project answers
-`500 storage_error`.
-
-Aquarela never scans the folder. An image exists for the API only once it is
-added through the app (see [Adding images](#adding-images)), which writes its
-file and its row together. Files
-copied into the folder by hand are not listed. When an image's file is removed
-by hand, its row stays, and `GET /api/images/{iid}/file` answers `404
-not_found`.
-
-- The folder is named after the project, in these steps:
-  1. Characters that some systems do not allow in file names
-     (`/ \ : * ? " < > |` and control characters) become `-`.
-  2. Leading and trailing dots and spaces are removed.
-  3. The result is cut to 100 characters (Unicode code points), and step 2 runs
-     again on the cut end.
-  4. When nothing is left, or the part before the first dot is a name Windows
-     reserves (`CON`, `PRN`, `AUX`, `NUL`, `COM1` to `COM9`, `LPT1` to `LPT9`)
-     in any letter case, as in `con` or `Nul.v2`, the folder is `project`.
-- Aquarela never reuses a folder that already exists. When the name is taken
-  on disk, by another project or by anything else, it adds ` 2`, ` 3` and so
-  on, as in `Cats 2`. The suffix may take the name past 100 characters.
-- Renaming a project keeps its folder, so `path` never changes.
-- When the folder cannot be created, for example because the root is not
-  writable, the server answers `500 storage_error` and no project is created.
-- `DELETE` removes the project and moves its folder, with every file in it, to
-  the operating system's trash, so it can be restored from there. When the
-  move fails, for example where the system has no trash, the server answers
-  `500 storage_error`, and the project and its folder stay as they were.
-  When `AQUARELA_TRASH_DIR` is set, the folder is moved into that folder
-  instead of the system's trash, with the same suffix rule on name clashes.
-  Tests set it so they never touch the real trash. A
-  project that an earlier version linked to a folder the user already had
-  keeps that folder in place, since Aquarela did not make it.
+- List is oldest first.
+- `name` is trimmed, cannot be blank, and is unique ignoring case. `PATCH`
+  compares only with other projects, so a case-only rename works.
+- `POST` creates the project's own empty folder in the projects root
+  (`~/aquarela`, or `AQUARELA_PROJECTS_DIR`). The folder is named after the
+  project, cleaned for the file system (`project` if nothing valid is left),
+  and gets ` 2`, ` 3`… when the name exists on disk; an existing folder is
+  never reused. If the root or folder cannot be created, `500 storage_error`
+  and nothing is created.
+- Images exist only when added through the API. Files copied into the folder
+  by hand are not listed; an image whose file was removed by hand keeps its
+  row, and its `file` answers `404`.
+- `DELETE` moves the folder to the OS trash (or into `AQUARELA_TRASH_DIR` when
+  set) and removes the project's thumbnails. If the move fails,
+  `500 storage_error` and nothing changes.
 
 ## Classes
 
-```
-GET    /api/projects/{pid}/classes            List classes in panel order
-POST   /api/projects/{pid}/classes            Create  {name, color?, key?}
-PATCH  /api/projects/{pid}/classes/{cid}      Update any of  {name, color, key, position}
-DELETE /api/projects/{pid}/classes/{cid}      Delete (409 if any label uses it)
-DELETE /api/projects/{pid}/classes/{cid}?with_labels=true   Delete it and its labels
-```
+| Method | Path                                    | Request    | Response  | Errors                                   |
+| ------ | --------------------------------------- | ---------- | --------- | ---------------------------------------- |
+| GET    | `/api/projects/{pid}/classes`           | —          | `Class[]` | 404                                      |
+| POST   | `/api/projects/{pid}/classes`           | `ClassIn`  | `Class`   | 404, 409 `name_taken`/`key_taken`, 422   |
+| PATCH  | `/api/projects/{pid}/classes/{cid}`     | `ClassPatch` | `Class` | 404, 409 `name_taken`/`key_taken`, 422   |
+| DELETE | `/api/projects/{pid}/classes/{cid}?with_labels=false\|true` | — | 204 | 404, 409 `class_in_use`, 422 |
 
-A class:
+**Class**
 
 ```json
 {"id": "01JA…", "name": "cat", "color": "#e86a92", "key": "1", "position": 0, "shapes": 34}
 ```
 
-- `shapes` is read-only: how many saved shapes of every type use the class
-  at the time of the request, so the panel can show a count per class. A new
-  class has `0`.
-  `PATCH` ignores a `shapes` field, as it ignores `id` and any unknown field,
-  so a client can send back the object it read.
+| Field      | Type             | In `POST`                     | In `PATCH`                    | Notes                                   |
+| ---------- | ---------------- | ----------------------------- | ----------------------------- | --------------------------------------- |
+| `name`     | string           | required                      | optional                      | Trimmed, not blank or `null`, unique ignoring case; case kept as typed |
+| `color`    | `#rrggbb`        | optional, default from palette | optional                     | Any case in, lowercase out; not `null`  |
+| `key`      | `"1"`–`"9"` or `null` | optional, default lowest free digit or `null` | optional, `null` removes | Unique in the project; keys are never swapped |
+| `position` | integer ≥ 0      | —                             | optional                      | Index in the panel                      |
+| `shapes`   | integer          | read-only                     | ignored                       | Saved shapes of any type using the class |
+| `id`       | ULID             | read-only                     | ignored                       |                                         |
 
-- `name` is trimmed and cannot be blank. It is unique in the project,
-  ignoring letter case, so `cat` conflicts with an existing `Cat`
-  (`409 name_taken`). The stored name keeps the case the user typed, and a
-  class can be renamed to its own name with another letter case, while
-  renaming it to exactly its current name answers `200` and changes nothing.
-  A second create with a name already taken answers `409 name_taken`;
-  concurrent creates are not part of the contract.
-- `color` is a hex color like `#E86A92`, in any case. The server stores and
-  returns it in lowercase. When `POST` leaves it out, the server picks the
-  first color of this palette, in order, that no class of the project uses
-  now, so a color freed by a delete or a recolor is free again:
-  `#e86a92`, `#4f9dde`, `#f2a93b`, `#3fb68b`, `#9b6ad6`, `#e5533d`,
-  `#2bb3c0`, `#c4b43a`, `#d35fb7`, `#7a8a99`.
-  When all ten are in use, colors repeat on purpose: it picks the color at
-  index `n % 10`, where `n` is the number of classes before the new one, so
-  with ten classes the next one gets `#e86a92` again.
-- `key` is the hotkey that selects the class, a digit from `1` to `9`, or
-  `null` for none. It is unique in the project (`409 key_taken`).
-  - In `POST`, a missing `key` gets the lowest digit no class uses now, so a
-    freed digit is reused, or `null` when all nine are taken. An explicit
-    `null` creates the class with no key.
-  - In `PATCH`, a missing `key` leaves it as it is and `null` removes it. A
-    key that another class uses answers `409 key_taken` and changes nothing;
-    keys are never swapped.
-- `POST` and `PATCH` validate the same way and answer `422 invalid_request`
-  for a blank `name`, a `color` that is not `#` plus six hex digits (as in
-  `#xyz`, `#fff` or `e86a92`), or a `key` other than `"1"` to `"9"` or
-  `null`. `PATCH` stores `color` in lowercase too. A `null` `name` is treated
-  as blank in `POST` and `PATCH`, and a `null` `color` is also
-  `422 invalid_request` in both.
-- A `PATCH` or `DELETE`, with or without `with_labels`, on a class that does
-  not exist or belongs to another project answers `404 not_found`.
-- So the client can create a class from a name alone, `{"name": "dog"}`, as
-  when the user types a new class after drawing a box. Creating the class and
-  saving the shape that uses it are two separate requests, with no
-  transaction between them: the client creates the class first, then saves
-  the annotations with its `id`.
-- Positions are always `0` to `n - 1` with no gaps. A new class goes last.
-  Setting `position` moves the class to that index and the others shift to
-  make room. An index past the end moves it last, the current index changes
-  nothing, and a negative or non-integer index answers `422 invalid_request`.
-  Deleting a class shifts the ones after it up by one.
-- `DELETE` of a class that some shape uses answers `409 class_in_use` and
-  deletes nothing. The error adds `details` with how many shapes use it and
-  in how many images, so the client can explain why. `shapes` counts the
-  saved shapes of every type (box, polygon, point) with that `class_id`, and
-  `images` counts the distinct images with at least one of them. A class with
-  no saved shapes is deleted with `204`. Only `class_in_use` carries
-  `details` for now. Tests seed shapes with `PUT /api/images/{iid}/annotations`.
-  The error looks like this:
+Rules:
 
-  ```json
-  {"error": {"code": "class_in_use", "message": "…", "details": {"shapes": 34, "images": 12}}}
-  ```
-
-  After the user confirms, the client sends `DELETE …?with_labels=true`,
-  which deletes the class and removes its shapes from every image in one
-  transaction, and answers `204`. Each image that lost shapes gets its
-  annotation `version` plus 1, so an editor still holding the old one gets
-  `409 version_conflict` and reloads. Other images keep their version.
-  Statuses never change, even when an image is left with no shapes.
-  `with_labels` takes only `true` or `false`, the default; another value
-  answers `422 invalid_request`. On a class no shape uses, both forms
-  delete it the same way. Merging classes is not part of the API.
+- List is in `position` order. Positions are always `0` to `n - 1`. A new
+  class goes last; setting `position` moves it there and shifts the others;
+  past the end means last; deleting shifts the rest up.
+- `PATCH` ignores unknown fields, so a client can send back what it read.
+  Renaming a class to its own name with another case works.
+- Default `color` is the first of this palette no class uses now; when all
+  are used it is the one at index `n % 10`, `n` being the current class count:
+  `#e86a92`, `#4f9dde`, `#f2a93b`, `#3fb68b`, `#9b6ad6`, `#e5533d`, `#2bb3c0`,
+  `#c4b43a`, `#d35fb7`, `#7a8a99`.
+- An explicit `"key": null` in `POST` creates the class with no key.
+- `DELETE` without `with_labels` (or `false`) on a class in use answers
+  `409 class_in_use` with `details: {"shapes": n, "images": m}` and deletes
+  nothing.
+- `DELETE …?with_labels=true` deletes the class and its shapes from every
+  image in one transaction. Each affected image's annotation `version` goes up
+  by 1; statuses never change. Any other value of `with_labels` is `422`.
+- Creating a class and saving the shape that uses it are separate requests:
+  create the class first, then `PUT` the annotations with its `id`.
 
 ## Images
 
@@ -313,8 +279,8 @@ being unpacked.
 The whole request is rejected, and nothing is added, by the first of these
 that applies:
 
-1. `400 invalid_host`, see [Allowed hosts](#allowed-hosts).
-2. `403 invalid_origin`, see [Allowed hosts](#allowed-hosts).
+1. `400 invalid_host`, see [Host and origin](#host-and-origin).
+2. `403 invalid_origin`, see [Host and origin](#host-and-origin).
 3. `404 not_found` when the project does not exist.
 4. `422 invalid_request` when the body is not `multipart/form-data`, has a
    part not named `files`, has no `files` part, or has more files than the
@@ -432,58 +398,3 @@ carries Yjs updates. The rest of the API stays the same.
 GET    /api/projects/{pid}/export?format=yolo|coco    Download a .zip
 ```
 
-## Errors
-
-Errors use the HTTP status code and this body:
-
-```json
-{"error": {"code": "version_conflict", "message": "The annotations changed since you loaded them."}}
-```
-
-`message` is for people and may change. Clients act on `code`. Some codes
-add a `details` object, described with the endpoint that answers them:
-
-| Status | Code               | When                                                  |
-| ------ | ------------------ | ----------------------------------------------------- |
-| 400    | `invalid_host`     | The `Host` header is not a name of this machine       |
-| 403    | `invalid_origin`   | A request that changes data comes from another site   |
-| 404    | `not_found`        | The project, class, image or file does not exist      |
-| 409    | `name_taken`       | Another project, or class in the project, has that name |
-| —      | `name_taken`       | An added file has the name of an image or file of the project |
-| —      | `unsupported_file` | An added file is not a supported image                |
-| —      | `file_too_large`   | An added file is over 100 MB                          |
-| 409    | `key_taken`        | Another class in the project uses that key            |
-| 409    | `class_in_use`     | A class that some label uses cannot be deleted        |
-| 409    | `version_conflict` | The annotations changed since the client read them    |
-| 422    | `invalid_request`  | The body or a parameter is missing or not valid       |
-| 500    | `storage_error`    | The project folder cannot be created, used or sent to the trash |
-
-Codes with no status only appear inside `failed` when adding images, where an
-added file can also fail with `storage_error`.
-
-## Allowed hosts
-
-The core listens on `127.0.0.1` and answers only requests whose `Host` header
-is `localhost`, `127.0.0.1` or `[::1]`, with any port and in any letter case.
-Any other host, or a request with no `Host` header, gets `400 invalid_host`, on
-every path, the web app included. This stops a page on
-another site from reading or changing local data through DNS rebinding.
-Docker with `-p 8080:8080` keeps working because the browser sends `Host: localhost:8080`. Team mode will make the list
-configurable.
-
-The core sends no CORS headers, so a page on another origin cannot send the
-JSON requests that change data. A browser does let any page send a
-`multipart/form-data` form without asking, so the host check alone would let
-another site add images. The origin check closes that:
-
-- It applies to every `POST`, `PUT`, `PATCH` and `DELETE`, after the host
-  check.
-- A request with no `Origin` header passes, as scripts and tests send none.
-- Otherwise the `Origin` must be exactly `http://` followed by the request's
-  `Host` header, ignoring letter case. Anything else, including `https://…`,
-  another port and `Origin: null`, gets `403 invalid_origin`.
-- The Vite dev server on port 5173 proxies `/api` to the core without
-  rewriting `Host`, so the core receives `Host: localhost:5173` and `Origin:
-  http://localhost:5173`, which match. The proxy must keep `changeOrigin`
-  off.
-- Tests use `Host: localhost`, so the passing origin is `http://localhost`.
