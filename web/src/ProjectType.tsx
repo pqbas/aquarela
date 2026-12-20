@@ -43,6 +43,6 @@ export function TypePill({ type }: { type: ProjectType }) {
 }
 
 export function SoonNote({ type }: { type: ProjectType }) {
-  if (type === "detection") return null;
-  return <p className="soon">{TYPES[type].short} tools are coming soon. You can draw boxes for now.</p>;
+  if (type !== "classification") return null;
+  return <p className="soon">Classification tools are coming soon.</p>;
 }
