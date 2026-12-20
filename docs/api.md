@@ -106,9 +106,9 @@ Rules:
   failed `PATCH` leaves `updated_at` as it was.
 - `PATCH` with `type`, alone, with `name` or equal to the current type, is
   `422`.
-- The type does not restrict shapes yet: until the segmentation and
-  classification labeling modes ship, every project accepts every shape, so a
-  box saved in a segmentation or classification project is accepted.
+- The type decides which shapes its images accept: `detection` only boxes,
+  `segmentation` only polygons, `classification` none until its label is
+  defined. See Annotations.
 - `name` is trimmed, cannot be blank, and is unique ignoring case. `PATCH`
   compares only with other projects, so a case-only rename works.
 - `POST` creates the project's own empty folder in the projects root
@@ -273,23 +273,48 @@ answers `{"version": 0, "shapes": []}`.
 ```json
 {"id": "01JB…", "class_id": "01JA…", "type": "box", "x": 120, "y": 80, "w": 64, "h": 40}
 {"id": "01JB…", "class_id": "01JA…", "type": "polygon", "points": [[10, 20], [40, 22], [30, 60]]}
-{"id": "01JB…", "class_id": "01JA…", "type": "point", "x": 300, "y": 210}
 ```
+
+| Project type     | Accepts     |
+| ---------------- | ----------- |
+| `detection`      | `box`       |
+| `segmentation`   | `polygon`   |
+| `classification` | nothing yet |
+
+A polygon's `points` are `[x, y]` pairs in image pixels, in drawing order,
+closed implicitly from the last point to the first, which is not repeated.
+Crossing edges, repeated non-consecutive points, collinear points and zero area
+are allowed.
 
 Rules:
 
 - `PUT` replaces all shapes and sends the `version` it last read; success
-  returns that version plus 1. Any other version (lower or higher) is
-  `409 version_conflict`, and the client reloads.
+  returns that version plus 1, `"shapes": []` included. Any other version
+  (lower or higher) is `409 version_conflict`, and the client reloads.
 - Checks run `404`, then `422`, then `409`. On `422` nothing is saved.
 - `422 invalid_request` when the body lacks an integer `version` or a
-  `shapes` list, or any shape breaks these:
+  `shapes` list, or any shape in it breaks these. Every broken rule gives the
+  same error, which does not say which shape or rule failed.
+  - Exactly the fields of its model above, no more, none `null`.
+  - `type` is a string the project accepts (table above), so any shape in a
+    classification project is `422`.
   - `id` is a non-empty string, unique in the image, created by the client.
   - `class_id` is a class of the image's project.
-  - Coordinates are numbers within `0..width` and `0..height`, inclusive; a
-    box fits whole (`x + w`, `y + h` inside).
-  - A box has `w > 0` and `h > 0`; a polygon has at least 3 points.
-  - Only the fields of its type.
+  - Every coordinate is a finite JSON number (not a boolean) within
+    `0..width` and `0..height`, inclusive; a box fits whole (`x + w`,
+    `y + h` inside).
+  - A box has `w > 0` and `h > 0`.
+  - `points` is a list of 3 to 1000 lists of exactly 2 coordinates, and no
+    two consecutive points (last and first included) are equal by value.
+- Coordinates are stored as sent with no rounding; `GET` returns numbers of
+  equal value, so `10` may come back as `10.0`.
+- Shapes stored before these rules (a box in a segmentation project, a
+  `point`) are treated like any stored shape: `GET`, `include=shapes`, class
+  counts, `class_in_use` and `with_labels` include them. A `PUT` whose body
+  has any of them, whatever its `id`, is `422`, so the client removes them.
+  Test seam: tests create them by writing the image's stored annotations JSON
+  directly.
+- Thumbnails show only the image; clients draw shapes over them.
 - `GET` returns shapes in the order they were saved.
 
 ## Export
