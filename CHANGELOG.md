@@ -13,6 +13,7 @@ All notable changes to Aquarela are listed here. The format follows
 
 ### Added
 
+- Design the image class for classification projects in the API and the data model, with class counts, filters and deletion rules (#90).
 - A segmentation project that still has boxes shows them dashed with a note and a `Delete boxes` button, and the polygon tool waits until they are gone.
 - Segmentation projects label images with polygons. Click to place points, close the polygon on its first point or with Enter, pick its class on the shape, and drag points, add points from the edge handles or delete them to edit it.
 - The labeling tools follow the project type. Detection keeps the box tool, segmentation and classification show no box tool, and classification says its tools are coming soon.
