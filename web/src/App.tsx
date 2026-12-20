@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Canvas } from "./canvas/Canvas";
 import type { Choice } from "./canvas/ClassPicker";
+import { BoxNote } from "./canvas/BoxNote";
 import { MAX_POINTS, MIN_POINTS, removeAt } from "./canvas/polygon";
 import type { Box, LabelClass, Pending, Point, Polygon, Rectangle, Tool } from "./canvas/types";
 import { Link, navigate, replace } from "./route";
@@ -66,8 +67,10 @@ export function ProjectView({ project, imageId, panel }: Props) {
   pendingRef.current = pending;
 
   const noClasses = classes.length === 0;
+  const legacy = project.type === "segmentation";
+  const blocked = legacy && boxes.length > 0;
   const allowed = TOOLS[project.type];
-  const active: Tool = allowed.includes(tool) ? tool : "select";
+  const active: Tool = !allowed.includes(tool) || (blocked && tool === "polygon") ? "select" : tool;
 
   const list = useImageList(projectId, filter);
   const index = list.items.findIndex((i) => i.id === imageId);
@@ -326,7 +329,7 @@ export function ProjectView({ project, imageId, panel }: Props) {
             </button>
           )}
           {allowed.includes("polygon") && (
-            <button className={`tool ${active === "polygon" ? "on" : ""}`} onClick={() => setTool("polygon")} title="Polygon (P)">
+            <button className={`tool ${active === "polygon" ? "on" : ""}`} onClick={() => !blocked && setTool("polygon")} aria-disabled={blocked} title={blocked ? "Delete the boxes to draw polygons" : "Polygon (P)"}>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"><path d="M5 9l7-5 7 6-3 9H8z" /></svg>
               <kbd>P</kbd>
             </button>
@@ -336,6 +339,7 @@ export function ProjectView({ project, imageId, panel }: Props) {
     >
       <main>
         <SoonNote type={project.type} />
+        {legacy && blocked && image && <BoxNote count={boxes.length} onDelete={() => setBoxes([])} />}
         {saveFailed === "offline" && <p className="soon error" role="alert">Cannot reach the server. Check that Aquarela is still running.</p>}
         {fileMissing && (
           <div className="emptywrap">
@@ -351,6 +355,7 @@ export function ProjectView({ project, imageId, panel }: Props) {
             image={image}
             boxes={boxes}
             polygons={polygons}
+            legacy={legacy}
             classes={classes}
             activeClass={activeClass}
             tool={active}

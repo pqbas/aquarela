@@ -10,6 +10,8 @@ type Props = {
   image: HTMLImageElement;
   boxes: Box[];
   polygons: Polygon[];
+  /** Boxes in a project that no longer accepts them: shown dashed, deletable, never edited. */
+  legacy: boolean;
   classes: LabelClass[];
   activeClass: string;
   tool: Tool;
@@ -37,7 +39,7 @@ type VertexDrag = { id: string; index: number; inserted: boolean; moved: boolean
 type Live = { id: string; points: Point[] };
 
 const HANDLE = /^([vm])h(\d+)$/;
-const SHAPES = ["box", "poly"];
+const SHAPES = ["box", "poly", "legacy"];
 
 const isTyping = () => document.activeElement instanceof HTMLInputElement;
 
@@ -45,7 +47,7 @@ const isTyping = () => document.activeElement instanceof HTMLInputElement;
  * The labeling canvas. One camera (pan and zoom) moves a single group that
  * holds the image at (0, 0), so every box lives in image pixels.
  */
-export function Canvas({ image, boxes, polygons, classes, activeClass, tool, selectedId, onSelect, onChange, onChangePolygons, vertex, onVertex, draft, onDraft, onClosePolygon, pending, picking, onDraw, onChoose, onCancelPick, below }: Props) {
+export function Canvas({ image, boxes, polygons, legacy, classes, activeClass, tool, selectedId, onSelect, onChange, onChangePolygons, vertex, onVertex, draft, onDraft, onClosePolygon, pending, picking, onDraw, onChoose, onCancelPick, below }: Props) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const groupRef = useRef<Konva.Group>(null);
   const trRef = useRef<Konva.Transformer>(null);
@@ -98,10 +100,10 @@ export function Canvas({ image, boxes, polygons, classes, activeClass, tool, sel
   useEffect(() => {
     const tr = trRef.current;
     if (!tr) return;
-    const editable = boxes.some((b) => b.id === selectedId);
+    const editable = !legacy && boxes.some((b) => b.id === selectedId);
     const node = selectedId && editable ? groupRef.current?.findOne(`#${selectedId}`) : null;
     tr.nodes(node && tool === "select" ? [node] : []);
-  }, [selectedId, boxes, tool]);
+  }, [selectedId, boxes, tool, legacy]);
 
   /** Pointer position in image pixels. */
   const imagePoint = () => groupRef.current!.getRelativePointerPosition()!;
@@ -223,7 +225,7 @@ export function Canvas({ image, boxes, polygons, classes, activeClass, tool, sel
   const cursor = pan ? "grabbing" : space ? "grab" : tool === "box" || tool === "polygon" ? "crosshair" : "default";
   const grid = 22 * cam.z;
 
-  const selectedBox = tool === "select" ? boxes.find((b) => b.id === selectedId) : undefined;
+  const selectedBox = tool === "select" && !legacy ? boxes.find((b) => b.id === selectedId) : undefined;
   const selectedPoly = tool === "select" ? polygons.find((q) => q.id === selectedId) : undefined;
   const target: { id: string; x: number; y: number; cls: string } | undefined = pending
     ? pending.kind === "box"
@@ -266,16 +268,17 @@ export function Canvas({ image, boxes, polygons, classes, activeClass, tool, sel
                 <Rect
                   key={b.id}
                   id={b.id}
-                  name="box"
+                  name={legacy ? "legacy" : "box"}
                   x={b.x}
                   y={b.y}
                   width={b.w}
                   height={b.h}
                   stroke={color(b.cls)}
                   strokeWidth={(b.id === selectedId ? 3 : 2) * px}
-                  fill={color(b.cls) + "38"}
+                  fill={legacy ? undefined : color(b.cls) + "38"}
+                  dash={legacy ? [6 * px, 4 * px] : undefined}
                   opacity={dim(b.id)}
-                  draggable={tool === "select" && !space}
+                  draggable={tool === "select" && !space && !legacy}
                   onMouseDown={() => tool === "select" && onSelect(b.id)}
                   onDragEnd={(e) => update(b.id, { x: e.target.x(), y: e.target.y() })}
                   onTransformEnd={(e) => {
