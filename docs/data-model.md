@@ -49,8 +49,12 @@ CREATE TABLE annotations (
   image_id    TEXT PRIMARY KEY REFERENCES images ON DELETE CASCADE,
   version     INTEGER NOT NULL,           -- goes up on every save
   shapes      TEXT NOT NULL,              -- JSON array of shapes (see api.md)
+  class_id    TEXT REFERENCES classes,    -- image's class (classification), NO ACTION
   updated_at  INTEGER NOT NULL
 );
+
+CREATE INDEX annotations_class ON annotations (class_id)
+  WHERE class_id IS NOT NULL;
 ```
 
 ## Decisions
@@ -96,6 +100,20 @@ CREATE TABLE annotations (
   delete answers `409`, and `?with_labels=true` removes its shapes from the
   annotations in the same transaction, so labels are never lost by accident
   and no shape points to a missing class.
+- **An image's class is a column of its annotations row**, not a shape and
+  not a column of `images`. It is saved, versioned and cleared with the
+  shapes by the same `PUT`, and in v0.2 it moves into the same Yjs document.
+  The foreign key makes a class delete fail rather than drop a label;
+  `with_labels` clears it first. It is `NO ACTION`, not `RESTRICT`, so a
+  project delete, which cascades to both classes and annotations in one
+  statement, still passes on SQLite and Postgres. The class belongs to the
+  image's project because the `PUT` checks it, as it does for shapes: a
+  composite key would need `project_id` copied into `annotations`, and a
+  class never changes project. `annotations_class` is partial, since boxes
+  and polygons leave it `NULL`, and serves the key check and the per-class
+  image count, the images with that `class_id` or with shapes using it,
+  each counted once. Migration `0004` adds the column `NULL` with a named key
+  through `batch_alter_table`, since SQLite cannot add a constraint in place.
 - **Thumbnails are files, not rows.** They are a cache that can be rebuilt
   from the original, kept in Aquarela's own cache folder per project id, not
   in the user's folders, so the schema does not change.

@@ -37,7 +37,7 @@ present only for `class_in_use`.
 | `not_found`        | 404    | Project, class, image or file does not exist                   |
 | `name_taken`       | 409    | Another project, or class in the project, has that name        |
 | `key_taken`        | 409    | Another class in the project uses that key                     |
-| `class_in_use`     | 409    | Deleting a class that some shape uses                          |
+| `class_in_use`     | 409    | Deleting a class that some shape or image uses                 |
 | `version_conflict` | 409    | Annotations changed since the client read them                 |
 | `invalid_request`  | 422    | Body or parameter missing or not valid                         |
 | `storage_error`    | 500    | Project folder cannot be created, used or sent to the trash    |
@@ -106,9 +106,9 @@ Rules:
   failed `PATCH` leaves `updated_at` as it was.
 - `PATCH` with `type`, alone, with `name` or equal to the current type, is
   `422`.
-- The type decides which shapes its images accept: `detection` only boxes,
-  `segmentation` only polygons, `classification` none until its label is
-  defined. See Annotations.
+- The type decides how its images are labeled: `detection` with boxes,
+  `segmentation` with polygons, `classification` with one class per image and
+  no shapes. See Annotations.
 - `name` is trimmed, cannot be blank, and is unique ignoring case. `PATCH`
   compares only with other projects, so a case-only rename works.
 - `POST` creates the project's own empty folder in the projects root
@@ -136,7 +136,7 @@ Rules:
 **Class**
 
 ```json
-{"id": "01JA…", "name": "cat", "color": "#e86a92", "key": "1", "position": 0, "shapes": 34}
+{"id": "01JA…", "name": "cat", "color": "#e86a92", "key": "1", "position": 0, "shapes": 34, "images": 12}
 ```
 
 | Field      | Type             | In `POST`                     | In `PATCH`                    | Notes                                   |
@@ -146,6 +146,7 @@ Rules:
 | `key`      | `"1"`–`"9"` or `null` | optional, default lowest free digit or `null` | optional, `null` removes | Unique in the project; keys are never swapped |
 | `position` | integer ≥ 0      | —                             | optional                      | Index in the panel                      |
 | `shapes`   | integer          | read-only                     | ignored                       | Saved shapes of any type using the class |
+| `images`   | integer          | read-only                     | ignored                       | Images using the class, by shapes, as their `class_id` or both; each counted once |
 | `id`       | ULID             | read-only                     | ignored                       |                                         |
 
 Rules:
@@ -161,11 +162,13 @@ Rules:
   `#c4b43a`, `#d35fb7`, `#7a8a99`.
 - An explicit `"key": null` in `POST` creates the class with no key.
 - `DELETE` without `with_labels` (or `false`) on a class in use answers
-  `409 class_in_use` with `details: {"shapes": n, "images": m}` and deletes
-  nothing.
-- `DELETE …?with_labels=true` deletes the class and its shapes from every
-  image in one transaction. Each affected image's annotation `version` goes up
-  by 1; statuses never change. Any other value of `with_labels` is `422`.
+  `409 class_in_use` with `details: {"shapes": n, "images": m}`, the class's
+  counts, and deletes nothing.
+- `DELETE …?with_labels=true` deletes the class, its shapes from every image
+  and sets `class_id` to `null` where it was the image's class, in one
+  transaction. Each affected image's annotation `version` goes up by exactly 1,
+  even when it lost shapes and its class; statuses never change. Any other
+  value of `with_labels` is `422`.
 - Creating a class and saving the shape that uses it are separate requests:
   create the class first, then `PUT` the annotations with its `id`.
 
@@ -189,15 +192,17 @@ Rules:
 - `name`: file name inside the project folder.
 - `width`, `height`: size as the browser shows it. For JPEGs with EXIF
   orientation 5 to 8 they are swapped from the stored pixels.
-- With `include=shapes` each item also has `shapes`, as returned by
-  `GET …/annotations` (`[]` when none), but no `version`.
+- With `include=shapes` each item also has `shapes`; with `include=labels` it
+  has `shapes` and `class_id`. Both are as returned by `GET …/annotations`
+  (`[]` and `null` when none), with no `version`. The grid of a
+  classification project uses `include=labels`.
 
 Rules for the list:
 
 - Ordered by `id`, which is the order images were added.
 - `status` filters; without it every image is returned.
-- `include` accepts only `shapes`, exactly once, lowercase. It changes nothing
-  else, and cursors work with or without it.
+- `include` accepts only `shapes` or `labels`, exactly once, lowercase. It
+  changes nothing else, and cursors work with or without it.
 - `404 not_found` for a missing project comes before any `422`.
 
 ### Thumbnails
@@ -265,8 +270,10 @@ as the stem when it is empty or a reserved Windows name (`CON`, `NUL`,
 | GET    | `/api/images/{iid}/annotations` | —              | `Annotations`            | 404                               |
 | PUT    | `/api/images/{iid}/annotations` | `Annotations`  | `{"version": n}`         | 404, 422, 409 `version_conflict`  |
 
-**Annotations**: `{"version": 3, "shapes": [Shape, …]}`. An image with none
-answers `{"version": 0, "shapes": []}`.
+**Annotations**: `{"version": 3, "class_id": "01JA…", "shapes": [Shape, …]}`.
+An image with none answers `{"version": 0, "class_id": null, "shapes": []}`.
+`class_id` is the image's class in a classification project and always `null`
+in the other types; in `PUT` it is optional and missing means `null`.
 
 **Shape**, one of:
 
@@ -275,11 +282,11 @@ answers `{"version": 0, "shapes": []}`.
 {"id": "01JB…", "class_id": "01JA…", "type": "polygon", "points": [[10, 20], [40, 22], [30, 60]]}
 ```
 
-| Project type     | Accepts     |
-| ---------------- | ----------- |
-| `detection`      | `box`       |
-| `segmentation`   | `polygon`   |
-| `classification` | nothing yet |
+| Project type     | Shapes    | `class_id`         |
+| ---------------- | --------- | ------------------ |
+| `detection`      | `box`     | `null`             |
+| `segmentation`   | `polygon` | `null`             |
+| `classification` | none      | a class or `null`  |
 
 A polygon's `points` are `[x, y]` pairs in image pixels, in drawing order,
 closed implicitly from the last point to the first, which is not repeated.
@@ -288,12 +295,16 @@ are allowed.
 
 Rules:
 
-- `PUT` replaces all shapes and sends the `version` it last read; success
-  returns that version plus 1, `"shapes": []` included. Any other version
-  (lower or higher) is `409 version_conflict`, and the client reloads.
+- Setting, changing and clearing an image's class are a `PUT` with the new
+  `class_id`, or `null`. Statuses never change with a `PUT`.
+- `PUT` replaces all shapes and `class_id` and sends the `version` it last
+  read; success returns that version plus 1, `"shapes": []` included. Any other
+  version (lower or higher) is `409 version_conflict`, and the client reloads.
 - Checks run `404`, then `422`, then `409`. On `422` nothing is saved.
 - `422 invalid_request` when the body lacks an integer `version` or a
-  `shapes` list, or any shape in it breaks these. Every broken rule gives the
+  `shapes` list, has a `class_id` the project type does not accept (table
+  above) or that is not a class of the image's project, or any shape in it
+  breaks these. Every broken rule gives the
   same error, which does not say which shape or rule failed.
   - Exactly the fields of its model above, no more, none `null`.
   - `type` is a string the project accepts (table above), so any shape in a
@@ -309,7 +320,7 @@ Rules:
 - Coordinates are stored as sent with no rounding; `GET` returns numbers of
   equal value, so `10` may come back as `10.0`.
 - Shapes stored before these rules (a box in a segmentation project, a
-  `point`) are treated like any stored shape: `GET`, `include=shapes`, class
+  `point`) are treated like any stored shape: `GET`, `include`, class
   counts, `class_in_use` and `with_labels` include them. A `PUT` whose body
   has any of them, whatever its `id`, is `422`, so the client removes them.
   Test seam: tests create them by writing the image's stored annotations JSON
@@ -322,3 +333,5 @@ Rules:
 | Method | Path                                             | Response |
 | ------ | ------------------------------------------------ | -------- |
 | GET    | `/api/projects/{pid}/export?format=yolo\|coco`   | `.zip`   |
+
+Classification projects are not covered by export yet.
