@@ -1,6 +1,6 @@
-# Aquarela
+<h1 align="center">Aquarela</h1>
 
-Label your images for computer vision and build datasets. Your data never leaves your machine.
+<p align="center">Label your images for computer vision and build datasets. Your data never leaves your machine.</p>
 
 <p align="center">
   <img src="docs/demo.gif" alt="Aquarela labeling blueberry images" width="100%">
