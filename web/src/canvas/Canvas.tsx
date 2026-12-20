@@ -1,19 +1,27 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type Konva from "konva";
-import { Group, Image as KImage, Layer, Rect, Stage, Transformer } from "react-konva";
+import { Circle, Group, Image as KImage, Layer, Line, Rect, Stage, Transformer } from "react-konva";
 import { fit, zoomAt } from "./camera";
 import { ClassPicker, type Choice } from "./ClassPicker";
-import type { Box, Camera, LabelClass, Pending, Rectangle, Tool } from "./types";
+import { bounds, CLOSE_RADIUS, distance, flat, insertAt, MAX_POINTS, midpoint, replaceAt, topmost, touchesNeighbour } from "./polygon";
+import type { Box, Camera, LabelClass, Pending, Point, Polygon, Rectangle, Tool } from "./types";
 
 type Props = {
   image: HTMLImageElement;
   boxes: Box[];
+  polygons: Polygon[];
   classes: LabelClass[];
   activeClass: string;
   tool: Tool;
   selectedId: string | null;
   onSelect: (id: string | null) => void;
   onChange: (boxes: Box[]) => void;
+  onChangePolygons: (polygons: Polygon[]) => void;
+  vertex: number | null;
+  onVertex: (index: number | null) => void;
+  draft: Point[];
+  onDraft: (points: Point[]) => void;
+  onClosePolygon: (points: Point[]) => void;
   pending: Pending | null;
   picking: boolean;
   onDraw: (rect: Rectangle) => void;
@@ -24,7 +32,12 @@ type Props = {
 };
 
 type Pan = { sx: number; sy: number; cam: Camera };
-type Draft = { x0: number; y0: number; x1: number; y1: number };
+type Rubber = { x0: number; y0: number; x1: number; y1: number };
+type VertexDrag = { id: string; index: number; inserted: boolean; moved: boolean; sx: number; sy: number };
+type Live = { id: string; points: Point[] };
+
+const HANDLE = /^([vm])h(\d+)$/;
+const SHAPES = ["box", "poly"];
 
 const isTyping = () => document.activeElement instanceof HTMLInputElement;
 
@@ -32,15 +45,21 @@ const isTyping = () => document.activeElement instanceof HTMLInputElement;
  * The labeling canvas. One camera (pan and zoom) moves a single group that
  * holds the image at (0, 0), so every box lives in image pixels.
  */
-export function Canvas({ image, boxes, classes, activeClass, tool, selectedId, onSelect, onChange, pending, picking, onDraw, onChoose, onCancelPick, below }: Props) {
+export function Canvas({ image, boxes, polygons, classes, activeClass, tool, selectedId, onSelect, onChange, onChangePolygons, vertex, onVertex, draft, onDraft, onClosePolygon, pending, picking, onDraw, onChoose, onCancelPick, below }: Props) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const groupRef = useRef<Konva.Group>(null);
   const trRef = useRef<Konva.Transformer>(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
   const [cam, setCam] = useState<Camera>({ x: 0, y: 0, z: 1 });
   const [pan, setPan] = useState<Pan | null>(null);
-  const [draft, setDraft] = useState<Draft | null>(null);
+  const [rubber, setRubber] = useState<Rubber | null>(null);
   const [space, setSpace] = useState(false);
+  const [cursorAt, setCursorAt] = useState<Point | null>(null);
+  const [live, setLiveState] = useState<Live | null>(null);
+  const dragRef = useRef<VertexDrag | null>(null);
+  const liveRef = useRef<Live | null>(null);
+  const setDrag = (d: VertexDrag | null) => { dragRef.current = d; };
+  const setLive = (l: Live | null) => { liveRef.current = l; setLiveState(l); };
 
   const iw = image.naturalWidth;
   const ih = image.naturalHeight;
@@ -79,7 +98,8 @@ export function Canvas({ image, boxes, classes, activeClass, tool, selectedId, o
   useEffect(() => {
     const tr = trRef.current;
     if (!tr) return;
-    const node = selectedId ? groupRef.current?.findOne(`#${selectedId}`) : null;
+    const editable = boxes.some((b) => b.id === selectedId);
+    const node = selectedId && editable ? groupRef.current?.findOne(`#${selectedId}`) : null;
     tr.nodes(node && tool === "select" ? [node] : []);
   }, [selectedId, boxes, tool]);
 
@@ -95,17 +115,58 @@ export function Canvas({ image, boxes, classes, activeClass, tool, selectedId, o
     else setCam((c) => ({ ...c, x: c.x - e.evt.deltaX, y: c.y - e.evt.deltaY }));
   };
 
+  const clampPoint = (p: { x: number; y: number }): Point => [clampX(p.x), clampY(p.y)];
+
+  const addVertex = (p: Point) => {
+    const first = draft[0];
+    const near = (a: Point, b: Point, r: number) => distance(a, b) * cam.z <= r;
+    setCursorAt(p);
+    if (!first) return onDraft([p]);
+    if (near(first, p, CLOSE_RADIUS)) {
+      if (draft.length >= 3) onClosePolygon(draft);
+      return;
+    }
+    if (near(draft[draft.length - 1], p, 1)) return;
+    const next = [...draft, p];
+    if (next.length >= MAX_POINTS) onClosePolygon(next);
+    else onDraft(next);
+  };
+
+  const startVertexDrag = (kind: string, i: number, e: MouseEvent) => {
+    const poly = polygons.find((q) => q.id === selectedId);
+    if (!poly) return;
+    const n = poly.points.length;
+    if (kind === "m") {
+      if (n >= MAX_POINTS) return;
+      const at = midpoint(poly.points[i], poly.points[(i + 1) % n]);
+      setLive({ id: poly.id, points: insertAt(poly.points, i + 1, at) });
+      setDrag({ id: poly.id, index: i + 1, inserted: true, moved: false, sx: e.clientX, sy: e.clientY });
+    } else {
+      setLive({ id: poly.id, points: poly.points });
+      setDrag({ id: poly.id, index: i, inserted: false, moved: false, sx: e.clientX, sy: e.clientY });
+    }
+  };
+
   const onMouseDown = (e: Konva.KonvaEventObject<MouseEvent>) => {
-    const onBox = e.target.hasName("box") || e.target.getParent()?.className === "Transformer";
-    const wantsPan = space || e.evt.button === 1 || (tool === "select" && !onBox);
+    const handle = HANDLE.exec(e.target.name());
+    const onShape = SHAPES.includes(e.target.name()) || handle !== null || e.target.getParent()?.className === "Transformer";
+    const wantsPan = space || e.evt.button === 1 || (tool === "select" && !onShape);
     if (wantsPan) {
-      if (tool === "select" && !onBox) onSelect(null);
+      if (tool === "select" && !onShape) {
+        onSelect(null);
+        onVertex(null);
+      }
       setPan({ sx: e.evt.clientX, sy: e.evt.clientY, cam });
       return;
     }
-    if (tool === "box" && e.evt.button === 0) {
+    if (e.evt.button !== 0) return;
+    if (tool === "select" && handle) startVertexDrag(handle[1], Number(handle[2]), e.evt);
+    else if (tool === "polygon" && !pending) {
+      e.evt.preventDefault();
+      addVertex(clampPoint(imagePoint()));
+    } else if (tool === "box") {
       const p = imagePoint();
-      setDraft({ x0: clampX(p.x), y0: clampY(p.y), x1: clampX(p.x), y1: clampY(p.y) });
+      setRubber({ x0: clampX(p.x), y0: clampY(p.y), x1: clampX(p.x), y1: clampY(p.y) });
     }
   };
 
@@ -113,37 +174,72 @@ export function Canvas({ image, boxes, classes, activeClass, tool, selectedId, o
     if (pan) {
       // Pan moves exactly as far as the mouse
       setCam({ ...pan.cam, x: pan.cam.x + e.evt.clientX - pan.sx, y: pan.cam.y + e.evt.clientY - pan.sy });
-    } else if (draft) {
+    } else if (dragRef.current && liveRef.current) {
+      const drag = dragRef.current, current = liveRef.current;
+      const p = clampPoint(imagePoint());
+      const moved = drag.moved || Math.hypot(e.evt.clientX - drag.sx, e.evt.clientY - drag.sy) > 3;
+      if (moved !== drag.moved) setDrag({ ...drag, moved });
+      if (!touchesNeighbour(current.points, drag.index, p)) setLive({ id: current.id, points: replaceAt(current.points, drag.index, p) });
+    } else if (rubber) {
       const p = imagePoint();
-      setDraft({ ...draft, x1: clampX(p.x), y1: clampY(p.y) });
+      setRubber({ ...rubber, x1: clampX(p.x), y1: clampY(p.y) });
+    } else if (tool === "polygon" && draft.length > 0) {
+      setCursorAt(clampPoint(imagePoint()));
     }
   };
 
   const onMouseUp = () => {
-    if (draft) {
-      const x = Math.min(draft.x0, draft.x1), y = Math.min(draft.y0, draft.y1);
-      const w = Math.abs(draft.x1 - draft.x0), h = Math.abs(draft.y1 - draft.y0);
+    if (rubber) {
+      const x = Math.min(rubber.x0, rubber.x1), y = Math.min(rubber.y0, rubber.y1);
+      const w = Math.abs(rubber.x1 - rubber.x0), h = Math.abs(rubber.y1 - rubber.y0);
       // Ignore accidental clicks: at least 4 screen pixels each way
       if (w * cam.z > 4 && h * cam.z > 4) {
         onDraw({ x, y, w, h });
       }
     }
-    setDraft(null);
+    const drag = dragRef.current, current = liveRef.current;
+    if (drag && current) {
+      if (drag.inserted || drag.moved) onChangePolygons(polygons.map((q) => (q.id === current.id ? { ...q, points: current.points } : q)));
+      else onVertex(drag.index);
+    }
+    setDrag(null);
+    setLive(null);
+    setRubber(null);
     setPan(null);
   };
 
   const update = (id: string, patch: Partial<Box>) => onChange(boxes.map((b) => (b.id === id ? { ...b, ...patch } : b)));
 
+  const shown = (q: Polygon): Point[] => (live?.id === q.id ? live.points : q.points);
+  const nearFirst = cursorAt !== null && draft.length > 0 && distance(draft[0], cursorAt) * cam.z <= CLOSE_RADIUS;
+
+  const moveWhole = (q: Polygon, node: Konva.Node) => {
+    const b = bounds(q.points);
+    node.position({ x: Math.min(iw - b.x1, Math.max(-b.x0, node.x())), y: Math.min(ih - b.y1, Math.max(-b.y0, node.y())) });
+  };
+
   // Strokes keep the same size on screen at any zoom
   const px = 1 / cam.z;
-  const cursor = pan ? "grabbing" : space ? "grab" : tool === "box" ? "crosshair" : "default";
+  const cursor = pan ? "grabbing" : space ? "grab" : tool === "box" || tool === "polygon" ? "crosshair" : "default";
   const grid = 22 * cam.z;
 
-  const target = pending ?? (tool === "select" ? boxes.find((b) => b.id === selectedId) : undefined);
+  const selectedBox = tool === "select" ? boxes.find((b) => b.id === selectedId) : undefined;
+  const selectedPoly = tool === "select" ? polygons.find((q) => q.id === selectedId) : undefined;
+  const target: { id: string; x: number; y: number; cls: string } | undefined = pending
+    ? pending.kind === "box"
+      ? { id: pending.id, x: pending.x, y: pending.y + pending.h, cls: activeClass }
+      : { id: pending.id, x: topmost(pending.points)[0], y: topmost(pending.points)[1], cls: activeClass }
+    : selectedBox
+      ? { id: selectedBox.id, x: selectedBox.x, y: selectedBox.y + selectedBox.h, cls: selectedBox.cls }
+      : selectedPoly
+        ? { id: selectedPoly.id, x: topmost(selectedPoly.points)[0], y: topmost(selectedPoly.points)[1], cls: selectedPoly.cls }
+        : undefined;
   const pickerStyle = target && {
     left: Math.max(8, Math.min(size.w - 248, cam.x + target.x * cam.z)),
-    top: Math.max(8, Math.min(size.h - 232, cam.y + (target.y + target.h) * cam.z + 6)),
+    top: Math.max(8, Math.min(size.h - 232, cam.y + target.y * cam.z + 6)),
   };
+  const dim = (id: string) => (selectedId && selectedId !== id ? 0.45 : 1);
+  const draw = color(activeClass);
 
   return (
     <div
@@ -178,7 +274,7 @@ export function Canvas({ image, boxes, classes, activeClass, tool, selectedId, o
                   stroke={color(b.cls)}
                   strokeWidth={(b.id === selectedId ? 3 : 2) * px}
                   fill={color(b.cls) + "38"}
-                  opacity={selectedId && selectedId !== b.id ? 0.45 : 1}
+                  opacity={dim(b.id)}
                   draggable={tool === "select" && !space}
                   onMouseDown={() => tool === "select" && onSelect(b.id)}
                   onDragEnd={(e) => update(b.id, { x: e.target.x(), y: e.target.y() })}
@@ -192,27 +288,78 @@ export function Canvas({ image, boxes, classes, activeClass, tool, selectedId, o
                 />
               ))}
 
-              {pending && (
+              {polygons.map((q) => (
+                <Line
+                  key={q.id}
+                  id={q.id}
+                  name="poly"
+                  points={flat(shown(q))}
+                  closed
+                  stroke={color(q.cls)}
+                  strokeWidth={(q.id === selectedId ? 3 : 2) * px}
+                  hitStrokeWidth={10 * px}
+                  lineJoin="round"
+                  fill={color(q.cls) + "40"}
+                  opacity={dim(q.id)}
+                  draggable={tool === "select" && !space}
+                  onMouseDown={() => tool === "select" && onSelect(q.id)}
+                  onDragMove={(e) => moveWhole(q, e.target)}
+                  onDragEnd={(e) => {
+                    const dx = e.target.x(), dy = e.target.y();
+                    e.target.position({ x: 0, y: 0 });
+                    onChangePolygons(polygons.map((r) => (r.id === q.id ? { ...r, points: r.points.map(([x, y]): Point => [x + dx, y + dy]) } : r)));
+                  }}
+                />
+              ))}
+
+              {pending?.kind === "box" && (
                 <Rect
                   x={pending.x}
                   y={pending.y}
                   width={pending.w}
                   height={pending.h}
-                  stroke={color(activeClass)}
-                  fill={color(activeClass) + "22"}
+                  stroke={draw}
+                  fill={draw + "22"}
                   strokeWidth={2 * px}
                   dash={[6 * px, 4 * px]}
                   listening={false}
                 />
               )}
 
-              {draft && (
+              {pending?.kind === "polygon" && (
+                <Line points={flat(pending.points)} closed stroke={draw} fill={draw + "22"} strokeWidth={2 * px} dash={[6 * px, 4 * px]} listening={false} />
+              )}
+
+              {draft.length > 0 && (
+                <>
+                  <Line points={flat(cursorAt ? [...draft, cursorAt] : draft)} stroke={draw} strokeWidth={2 * px} dash={[6 * px, 4 * px]} listening={false} />
+                  {draft.map((p, i) => (
+                    <Circle key={i} x={p[0]} y={p[1]} radius={(i === 0 && nearFirst ? 7 : 4) * px} fill="#fff" stroke={draw} strokeWidth={2 * px} listening={false} />
+                  ))}
+                </>
+              )}
+
+              {selectedPoly && (
+                <>
+                  {shown(selectedPoly).map((p, i, all) => {
+                    const mid = midpoint(p, all[(i + 1) % all.length]);
+                    return (
+                      <Group key={i}>
+                        <Circle name={`mh${i}`} x={mid[0]} y={mid[1]} radius={3.5 * px} fill="#111" stroke="#fff" strokeWidth={1.5 * px} hitStrokeWidth={6 * px} />
+                        <Circle name={`vh${i}`} x={p[0]} y={p[1]} radius={5 * px} fill={vertex === i ? "#ffd84a" : "#fff"} stroke="#111" strokeWidth={px} hitStrokeWidth={4 * px} />
+                      </Group>
+                    );
+                  })}
+                </>
+              )}
+
+              {rubber && (
                 <Rect
-                  x={Math.min(draft.x0, draft.x1)}
-                  y={Math.min(draft.y0, draft.y1)}
-                  width={Math.abs(draft.x1 - draft.x0)}
-                  height={Math.abs(draft.y1 - draft.y0)}
-                  stroke={color(activeClass)}
+                  x={Math.min(rubber.x0, rubber.x1)}
+                  y={Math.min(rubber.y0, rubber.y1)}
+                  width={Math.abs(rubber.x1 - rubber.x0)}
+                  height={Math.abs(rubber.y1 - rubber.y0)}
+                  stroke={draw}
                   strokeWidth={2 * px}
                   dash={[6 * px, 4 * px]}
                   listening={false}
@@ -229,7 +376,7 @@ export function Canvas({ image, boxes, classes, activeClass, tool, selectedId, o
         <ClassPicker
           key={target.id}
           classes={classes}
-          initial={pending ? activeClass : (boxes.find((b) => b.id === target.id)?.cls ?? activeClass)}
+          initial={target.cls}
           style={pickerStyle}
           busy={picking}
           focus={pending !== null}

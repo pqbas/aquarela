@@ -421,3 +421,4 @@ a.tile:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 .tick { position: absolute; top: 10px; right: 10px; width: 14px; height: 14px; }
 .hint { color: var(--muted); font-size: 12px; }
 .soon { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); z-index: 2; max-width: calc(100% - 24px); padding: 4px 10px; border-radius: 6px; background: var(--panel); border: 1px solid var(--line); color: var(--muted); font-size: 12px; pointer-events: none; }
+.soon.error { color: #f0707a; }
