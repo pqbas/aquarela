@@ -54,7 +54,9 @@ export function Canvas({ image, boxes, polygons, legacy, classes, activeClass, t
   const [size, setSize] = useState({ w: 0, h: 0 });
   const [cam, setCam] = useState<Camera>({ x: 0, y: 0, z: 1 });
   const [pan, setPan] = useState<Pan | null>(null);
-  const [rubber, setRubber] = useState<Rubber | null>(null);
+  const [rubber, setRubberState] = useState<Rubber | null>(null);
+  const rubberRef = useRef<Rubber | null>(null);
+  const setRubber = (r: Rubber | null) => { rubberRef.current = r; setRubberState(r); };
   const [space, setSpace] = useState(false);
   const [cursorAt, setCursorAt] = useState<Point | null>(null);
   const [live, setLiveState] = useState<Live | null>(null);
@@ -182,18 +184,19 @@ export function Canvas({ image, boxes, polygons, legacy, classes, activeClass, t
       const moved = drag.moved || Math.hypot(e.evt.clientX - drag.sx, e.evt.clientY - drag.sy) > 3;
       if (moved !== drag.moved) setDrag({ ...drag, moved });
       if (!touchesNeighbour(current.points, drag.index, p)) setLive({ id: current.id, points: replaceAt(current.points, drag.index, p) });
-    } else if (rubber) {
+    } else if (rubberRef.current) {
       const p = imagePoint();
-      setRubber({ ...rubber, x1: clampX(p.x), y1: clampY(p.y) });
+      setRubber({ ...rubberRef.current, x1: clampX(p.x), y1: clampY(p.y) });
     } else if (tool === "polygon" && draft.length > 0) {
       setCursorAt(clampPoint(imagePoint()));
     }
   };
 
   const onMouseUp = () => {
-    if (rubber) {
-      const x = Math.min(rubber.x0, rubber.x1), y = Math.min(rubber.y0, rubber.y1);
-      const w = Math.abs(rubber.x1 - rubber.x0), h = Math.abs(rubber.y1 - rubber.y0);
+    const box = rubberRef.current;
+    if (box) {
+      const x = Math.min(box.x0, box.x1), y = Math.min(box.y0, box.y1);
+      const w = Math.abs(box.x1 - box.x0), h = Math.abs(box.y1 - box.y0);
       // Ignore accidental clicks: at least 4 screen pixels each way
       if (w * cam.z > 4 && h * cam.z > 4) {
         onDraw({ x, y, w, h });
@@ -219,6 +222,9 @@ export function Canvas({ image, boxes, polygons, legacy, classes, activeClass, t
     const b = bounds(q.points);
     node.position({ x: Math.min(iw - b.x1, Math.max(-b.x0, node.x())), y: Math.min(ih - b.y1, Math.max(-b.y0, node.y())) });
   };
+
+  const latest = useRef({ onWheel, onMouseDown, onMouseMove, onMouseUp });
+  latest.current = { onWheel, onMouseDown, onMouseMove, onMouseUp };
 
   // Strokes keep the same size on screen at any zoom
   const px = 1 / cam.z;
@@ -253,11 +259,11 @@ export function Canvas({ image, boxes, polygons, legacy, classes, activeClass, t
         <Stage
           width={size.w}
           height={size.h}
-          onWheel={onWheel}
-          onMouseDown={onMouseDown}
-          onMouseMove={onMouseMove}
-          onMouseUp={onMouseUp}
-          onMouseLeave={onMouseUp}
+          onWheel={(e) => latest.current.onWheel(e)}
+          onMouseDown={(e) => latest.current.onMouseDown(e)}
+          onMouseMove={(e) => latest.current.onMouseMove(e)}
+          onMouseUp={() => latest.current.onMouseUp()}
+          onMouseLeave={() => latest.current.onMouseUp()}
         >
           <Layer>
             <Group ref={groupRef} x={cam.x} y={cam.y} scaleX={cam.z} scaleY={cam.z}>
