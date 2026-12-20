@@ -1,17 +1,18 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Canvas } from "./canvas/Canvas";
 import type { Choice } from "./canvas/ClassPicker";
-import type { Box, LabelClass, Pending, Rectangle, Tool } from "./canvas/types";
+import { MAX_POINTS, MIN_POINTS, removeAt } from "./canvas/polygon";
+import type { Box, LabelClass, Pending, Point, Polygon, Rectangle, Tool } from "./canvas/types";
 import { Link, navigate, replace } from "./route";
 import { gridUrl, imageUrl, rememberLast, returnUrl, STATUS_LABEL, STATUSES, statusOf } from "./gridMemory";
 import { loadMore, patchShapes, patchStatus, useImageList } from "./imageStore";
 import { SoonNote, TypePill } from "./ProjectType";
 import { HomeRail, Shell } from "./Shell";
-import { ApiError, createClass, fileUrl, loadBoxes, loadClasses, saveBoxes, setStatus, type OtherShape, type Project, type Status } from "./api";
+import { ApiError, createClass, fileUrl, loadClasses, loadShapes, saveShapes, setStatus, type OtherShape, type Project, type Status } from "./api";
 
 const TOOLS: Record<Project["type"], Tool[]> = {
   detection: ["select", "box"],
-  segmentation: ["select"],
+  segmentation: ["select", "polygon"],
   classification: ["select"],
 };
 
@@ -39,9 +40,12 @@ export function ProjectView({ project, imageId, panel }: Props) {
   const [unreachable, setUnreachable] = useState(false);
   const [boxes, setLocalBoxes] = useState<Box[]>([]);
   const [tool, setTool] = useState<Tool>(() => TOOLS[project.type][1] ?? "select");
+  const [polygons, setLocalPolygons] = useState<Polygon[]>([]);
+  const [vertex, setVertex] = useState<number | null>(null);
+  const [draft, setDraft] = useState<Point[]>([]);
   const [activeClass, setActiveClass] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [saveFailed, setSaveFailed] = useState(false);
+  const [saveFailed, setSaveFailed] = useState<"offline" | "rejected" | null>(null);
   const [pending, setPending] = useState<Pending | null>(null);
   const [picking, setPicking] = useState(false);
   const [classError, setClassError] = useState<string | null>(null);
@@ -54,6 +58,8 @@ export function ProjectView({ project, imageId, panel }: Props) {
 
   const boxesRef = useRef(boxes);
   boxesRef.current = boxes;
+  const polygonsRef = useRef(polygons);
+  polygonsRef.current = polygons;
   const classesRef = useRef(classes);
   classesRef.current = classes;
   const pendingRef = useRef(pending);
@@ -96,39 +102,52 @@ export function ProjectView({ project, imageId, panel }: Props) {
   }, [projectId, item?.id]);
 
   const applyServer = async (id: string) => {
-    const server = await loadBoxes(id);
+    const server = await loadShapes(id);
     versions.current.set(id, server.version);
     others.current.set(id, server.others);
-    if (currentId.current === id) setLocalBoxes(server.boxes);
+    if (currentId.current === id) {
+      setLocalBoxes(server.boxes);
+      setLocalPolygons(server.polygons);
+    }
   };
 
   useEffect(() => {
     if (!item) return;
     setLocalBoxes([]);
+    setLocalPolygons([]);
     setSelectedId(null);
+    setVertex(null);
+    setDraft([]);
     setPending(null);
+    setSaveFailed(null);
     applyServer(item.id).catch(() => setUnreachable(true));
   }, [item?.id]);
 
-  const setBoxes = (next: Box[]) => {
+  const commit = (nextBoxes: Box[], nextPolygons: Polygon[]) => {
     if (!item) return;
     const id = item.id;
-    setLocalBoxes(next);
+    setLocalBoxes(nextBoxes);
+    setLocalPolygons(nextPolygons);
+    setVertex(null);
     queue.current = queue.current.then(async () => {
       try {
-        const saved = await saveBoxes(id, versions.current.get(id) ?? 0, next, others.current.get(id) ?? []);
+        const saved = await saveShapes(id, versions.current.get(id) ?? 0, nextBoxes, nextPolygons, others.current.get(id) ?? []);
         versions.current.set(id, saved.version);
         patchShapes(projectId, id, saved.shapes);
-        setSaveFailed(false);
+        setSaveFailed(null);
       } catch (e) {
         if (e instanceof ApiError && e.status === 409) {
           await applyServer(id);
           const fresh = await loadClasses(projectId).catch(() => null);
           if (fresh) setClasses(fresh);
-        }
-        else setSaveFailed(true);
+        } else setSaveFailed(e instanceof ApiError ? "rejected" : "offline");
       }
     });
+  };
+  const setBoxes = (next: Box[]) => commit(next, polygonsRef.current);
+  const setPolygons = (next: Polygon[]) => commit(boxesRef.current, next);
+  const recolor = (id: string, cls: string) => {
+    commit(boxesRef.current.map((b) => (b.id === id ? { ...b, cls } : b)), polygonsRef.current.map((q) => (q.id === id ? { ...q, cls } : q)));
   };
 
   const ensureClass = async (name: string): Promise<LabelClass> => {
@@ -150,7 +169,14 @@ export function ProjectView({ project, imageId, panel }: Props) {
 
   const onDraw = (rect: Rectangle) => {
     setSelectedId(null);
-    setPending({ id: "b" + Math.random().toString(36).slice(2, 9), ...rect });
+    setPending({ id: "b" + Math.random().toString(36).slice(2, 9), kind: "box", ...rect });
+  };
+
+  const onClosePolygon = (points: Point[]) => {
+    if (points.length < MIN_POINTS || points.length > MAX_POINTS) return;
+    setSelectedId(null);
+    setDraft([]);
+    setPending({ id: "p" + Math.random().toString(36).slice(2, 9), kind: "polygon", points });
   };
 
   const onChoose = async (targetId: string, choice: Choice) => {
@@ -161,9 +187,10 @@ export function ProjectView({ project, imageId, panel }: Props) {
       const draw = pendingRef.current;
       if (draw && draw.id === targetId) {
         setPending(null);
-        setBoxes([...boxesRef.current, { id: draw.id, cls, x: draw.x, y: draw.y, w: draw.w, h: draw.h }]);
-      } else if (boxesRef.current.some((b) => b.id === targetId && b.cls !== cls)) {
-        setBoxes(boxesRef.current.map((b) => (b.id === targetId ? { ...b, cls } : b)));
+        if (draw.kind === "box") setBoxes([...boxesRef.current, { id: draw.id, cls, x: draw.x, y: draw.y, w: draw.w, h: draw.h }]);
+        else setPolygons([...polygonsRef.current, { id: draw.id, cls, points: draw.points }]);
+      } else if ([...boxesRef.current, ...polygonsRef.current].some((b) => b.id === targetId && b.cls !== cls)) {
+        recolor(targetId, cls);
       }
       setActiveClass(cls);
       setSelectedId(null);
@@ -213,20 +240,34 @@ export function ProjectView({ project, imageId, panel }: Props) {
     const onKey = (e: KeyboardEvent) => {
       if (document.activeElement instanceof HTMLInputElement) return;
       const k = e.key.toLowerCase();
+      if (draft.length > 0 && !pendingRef.current) {
+        if (e.key === "Enter" && draft.length >= MIN_POINTS) onClosePolygon(draft);
+        else if (e.key === "Backspace") setDraft(draft.slice(0, -1));
+        else if (e.key === "Escape") setDraft([]);
+        if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+      }
       if (k === "v") setTool("select");
       if (k === "b" && allowed.includes("box")) setTool("box");
+      if (k === "p" && allowed.includes("polygon")) setTool("polygon");
       const cls = classes.find((c) => c.key === e.key);
       if (cls) {
         setActiveClass(cls.id);
-        if (selectedId && !pendingRef.current) setBoxes(boxes.map((b) => (b.id === selectedId ? { ...b, cls: cls.id } : b)));
+        if (selectedId && !pendingRef.current) recolor(selectedId, cls.id);
       }
       if ((e.key === "Delete" || e.key === "Backspace") && selectedId) {
-        setBoxes(boxes.filter((b) => b.id !== selectedId));
-        setSelectedId(null);
+        const poly = polygons.find((q) => q.id === selectedId);
+        if (poly && vertex !== null) {
+          if (poly.points.length > MIN_POINTS) setPolygons(polygons.map((q) => (q.id === poly.id ? { ...q, points: removeAt(q.points, vertex) } : q)));
+        } else {
+          commit(boxes.filter((b) => b.id !== selectedId), polygons.filter((q) => q.id !== selectedId));
+          setSelectedId(null);
+        }
       }
       if (e.key === "Escape") {
-        if (selectedId) setSelectedId(null);
-        else navigate(returnUrl(projectId));
+        if (selectedId) {
+          setSelectedId(null);
+          setVertex(null);
+        } else navigate(returnUrl(projectId));
       }
       if (e.key === "ArrowLeft") go(-1);
       if (e.key === "ArrowRight") go(1);
@@ -235,7 +276,7 @@ export function ProjectView({ project, imageId, panel }: Props) {
     return () => window.removeEventListener("keydown", onKey);
   });
 
-  const perClass = useMemo(() => Object.fromEntries(classes.map((c) => [c.id, boxes.filter((b) => b.cls === c.id).length])), [classes, boxes]);
+  const perClass = useMemo(() => Object.fromEntries(classes.map((c) => [c.id, boxes.filter((b) => b.cls === c.id).length + polygons.filter((q) => q.cls === c.id).length])), [classes, boxes, polygons]);
 
   const back = returnUrl(projectId);
   if (unreachable) {
@@ -284,11 +325,18 @@ export function ProjectView({ project, imageId, panel }: Props) {
               <kbd>B</kbd>
             </button>
           )}
+          {allowed.includes("polygon") && (
+            <button className={`tool ${active === "polygon" ? "on" : ""}`} onClick={() => setTool("polygon")} title="Polygon (P)">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"><path d="M5 9l7-5 7 6-3 9H8z" /></svg>
+              <kbd>P</kbd>
+            </button>
+          )}
         </>
       }
     >
       <main>
         <SoonNote type={project.type} />
+        {saveFailed === "offline" && <p className="soon error" role="alert">Cannot reach the server. Check that Aquarela is still running.</p>}
         {fileMissing && (
           <div className="emptywrap">
             <div className="blank">
@@ -302,12 +350,19 @@ export function ProjectView({ project, imageId, panel }: Props) {
           <Canvas
             image={image}
             boxes={boxes}
+            polygons={polygons}
             classes={classes}
             activeClass={activeClass}
             tool={active}
             selectedId={selectedId}
             onSelect={setSelectedId}
             onChange={setBoxes}
+            onChangePolygons={setPolygons}
+            vertex={vertex}
+            onVertex={setVertex}
+            draft={draft}
+            onDraft={setDraft}
+            onClosePolygon={onClosePolygon}
             pending={pending}
             picking={picking}
             onDraw={onDraw}
@@ -358,14 +413,22 @@ export function ProjectView({ project, imageId, panel }: Props) {
           <Link to={`/projects/${projectId}/classes`} className="manage">Manage classes</Link>
         </section>
         <section>
-          <h3>Labels <span>{boxes.length}</span></h3>
-          {saveFailed && <p className="empty error" role="alert">Could not save the labels. Reload the page to see what was saved.</p>}
-          {boxes.length === 0 && project.type === "detection" && <p className="empty">Press B and drag on the image to draw a box.</p>}
+          <h3>Labels <span>{boxes.length + polygons.length}</span></h3>
+          {saveFailed === "rejected" && <p className="empty error" role="alert">Could not save the labels. Reload the page to see what was saved.</p>}
+          {boxes.length + polygons.length === 0 && project.type === "detection" && <p className="empty">Press B and drag on the image to draw a box.</p>}
+          {boxes.length + polygons.length === 0 && project.type === "segmentation" && <p className="empty">Press P and click on the image to outline a polygon.</p>}
           {boxes.map((b) => (
             <div key={b.id} className={`row ${b.id === selectedId ? "on" : ""}`} onClick={() => { setTool("select"); setSelectedId(b.id); }}>
               <span className="dot" style={{ background: classes.find((c) => c.id === b.cls)?.color }} />
               {classes.find((c) => c.id === b.cls)?.name}
               <span className="n">{Math.round(b.w)}×{Math.round(b.h)}</span>
+            </div>
+          ))}
+          {polygons.map((q) => (
+            <div key={q.id} className={`row ${q.id === selectedId ? "on" : ""}`} onClick={() => { setTool("select"); setSelectedId(q.id); }}>
+              <span className="dot" style={{ background: classes.find((c) => c.id === q.cls)?.color }} />
+              {classes.find((c) => c.id === q.cls)?.name}
+              <span className="n">{q.points.length} pts</span>
             </div>
           ))}
         </section>

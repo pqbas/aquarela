@@ -1,11 +1,11 @@
-import type { Box, LabelClass } from "./canvas/types";
+import type { Box, LabelClass, Polygon } from "./canvas/types";
 
 export type Status = "todo" | "in_progress" | "in_review" | "done";
 export type BoxShape = { id: string; class_id: string; type: "box"; x: number; y: number; w: number; h: number };
 export type PolygonShape = { id: string; class_id: string; type: "polygon"; points: [number, number][] };
 export type PointShape = { id: string; class_id: string; type: "point"; x: number; y: number };
-export type OtherShape = PolygonShape | PointShape;
-export type Shape = BoxShape | OtherShape;
+export type OtherShape = PointShape;
+export type Shape = BoxShape | PolygonShape | PointShape;
 export type ImageInfo = { id: string; name: string; width: number; height: number; status: Status };
 export type GridImage = ImageInfo & { shapes: Shape[] };
 export type ImageCounts = Record<Status, number>;
@@ -19,6 +19,7 @@ export type ProjectSummary = Project & {
 };
 
 const isBox = (s: Shape): s is BoxShape => s.type === "box";
+const isPolygon = (s: Shape): s is PolygonShape => s.type === "polygon";
 type ApiClass = { id: string; name: string; color: string; key: string | null; shapes: number };
 
 export class ApiError extends Error {
@@ -93,16 +94,18 @@ export async function patchClass(projectId: string, classId: string, patch: Clas
 export const deleteClass = (projectId: string, classId: string, withLabels: boolean) =>
   request<void>(`/projects/${projectId}/classes/${classId}${withLabels ? "?with_labels=true" : ""}`, { method: "DELETE" });
 
-export async function loadBoxes(imageId: string) {
+export async function loadShapes(imageId: string) {
   const res = await request<{ version: number; shapes: Shape[] }>(`/images/${imageId}/annotations`);
   const boxes: Box[] = res.shapes.filter(isBox).map((s) => ({ id: s.id, cls: s.class_id, x: s.x, y: s.y, w: s.w, h: s.h }));
-  const others = res.shapes.filter((s): s is OtherShape => !isBox(s));
-  return { version: res.version, boxes, others };
+  const polygons: Polygon[] = res.shapes.filter(isPolygon).map((s) => ({ id: s.id, cls: s.class_id, points: s.points }));
+  const others = res.shapes.filter((s): s is OtherShape => s.type === "point");
+  return { version: res.version, boxes, polygons, others };
 }
 
-export async function saveBoxes(imageId: string, version: number, boxes: Box[], others: OtherShape[]) {
-  const drawn: Shape[] = boxes.map((b) => ({ id: b.id, class_id: b.cls, type: "box", x: b.x, y: b.y, w: b.w, h: b.h }));
-  const shapes = [...drawn, ...others];
+export async function saveShapes(imageId: string, version: number, boxes: Box[], polygons: Polygon[], others: OtherShape[]) {
+  const drawnBoxes: Shape[] = boxes.map((b) => ({ id: b.id, class_id: b.cls, type: "box", x: b.x, y: b.y, w: b.w, h: b.h }));
+  const drawnPolygons: Shape[] = polygons.map((p) => ({ id: p.id, class_id: p.cls, type: "polygon", points: p.points }));
+  const shapes = [...drawnBoxes, ...drawnPolygons, ...others];
   const res = await request<{ version: number }>(`/images/${imageId}/annotations`, send("PUT", { version, shapes }));
   return { version: res.version, shapes };
 }
