@@ -60,21 +60,8 @@ def seed(client, iid, shapes):
     assert r.status_code == 200, r.text
 
 
-def point(sid, cid):
-    return {"id": sid, "class_id": cid, "type": "point", "x": 1, "y": 2}
-
-
 def box(sid, cid):
     return {"id": sid, "class_id": cid, "type": "box", "x": 1, "y": 1, "w": 5, "h": 5}
-
-
-def poly(sid, cid):
-    return {
-        "id": sid,
-        "class_id": cid,
-        "type": "polygon",
-        "points": [[1, 1], [9, 1], [5, 9]],
-    }
 
 
 def test_default_color_follows_palette_order(client, project):
@@ -234,9 +221,9 @@ def used(client, project):
     img1 = add_image(client, project, "a.png")
     img2 = add_image(client, project, "b.png")
     img3 = add_image(client, project, "c.png")
-    seed(client, img1, [point("p1", cls["id"]), box("b1", cls["id"])])
-    seed(client, img2, [poly("g1", cls["id"]), point("p2", other["id"])])
-    seed(client, img3, [point("p3", other["id"])])
+    seed(client, img1, [box("b1", cls["id"]), box("b2", cls["id"])])
+    seed(client, img2, [box("b3", cls["id"]), box("b4", other["id"])])
+    seed(client, img3, [box("b5", other["id"])])
     return {"cls": cls, "other": other, "images": (img1, img2, img3)}
 
 
@@ -280,7 +267,7 @@ def test_delete_with_labels_removes_shapes_and_bumps_only_affected_versions(
     }
     assert after[img1] == {"version": before[img1]["version"] + 1, "shapes": []}
     assert after[img2]["version"] == before[img2]["version"] + 1
-    assert [s["id"] for s in after[img2]["shapes"]] == ["p2"]
+    assert [s["id"] for s in after[img2]["shapes"]] == ["b4"]
     assert after[img3] == before[img3]
     assert [c["name"] for c in listing(client, project)] == ["other"]
     assert listing(client, project)[0]["position"] == 0

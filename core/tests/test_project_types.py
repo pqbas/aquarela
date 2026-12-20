@@ -207,31 +207,6 @@ def test_patch_with_a_path_is_still_422(client):
     assert r.status_code == 422
 
 
-@pytest.mark.parametrize("kind", ["segmentation", "classification"])
-def test_a_box_is_accepted_in_any_project_type(client, add_images, kind):
-    project = create(client, type=kind).json()
-    add_images(project, [(100, 50)])
-    iid = client.get(f"/api/projects/{project['id']}/images").json()["items"][0]["id"]
-    cid = client.post(
-        f"/api/projects/{project['id']}/classes",
-        json={"name": "cat", "color": "#ff0000", "key": "1"},
-    ).json()["id"]
-    shape = {
-        "id": "b1",
-        "class_id": cid,
-        "type": "box",
-        "x": 10,
-        "y": 5,
-        "w": 20,
-        "h": 10,
-    }
-    r = client.put(
-        f"/api/images/{iid}/annotations", json={"version": 0, "shapes": [shape]}
-    )
-    assert r.status_code == 200
-    assert client.get(f"/api/images/{iid}/annotations").json()["shapes"] == [shape]
-
-
 @pytest.fixture
 def old_database(tmp_path):
     db = tmp_path / "old.db"

@@ -1,7 +1,7 @@
 """Field types and models shared by the request and response models of features."""
 
 import re
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import (
     AfterValidator,
@@ -60,15 +60,22 @@ class Box(ShapeIn):
     h: Size
 
 
+def _no_consecutive_repeats(
+    points: list[tuple[Num, Num]],
+) -> list[tuple[Num, Num]]:
+    if any(points[i - 1] == points[i] for i in range(len(points))):
+        raise ValueError("consecutive points must differ")
+    return points
+
+
 class Polygon(ShapeIn):
     type: Literal["polygon"]
-    points: list[tuple[Num, Num]] = Field(min_length=3)
+    points: Annotated[
+        list[tuple[Num, Num]],
+        Field(min_length=3, max_length=1000),
+        AfterValidator(_no_consecutive_repeats),
+    ]
 
 
-class Point(ShapeIn):
-    type: Literal["point"]
-    x: Num
-    y: Num
-
-
-AnyShape = Annotated[Box | Polygon | Point, Field(discriminator="type")]
+AnyShape = Annotated[Box | Polygon, Field(discriminator="type")]
+StoredShape = Annotated[AnyShape | dict[str, Any], Field(union_mode="left_to_right")]
