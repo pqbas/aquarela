@@ -2,6 +2,10 @@
 
 Label your images for computer vision and build datasets. Your data never leaves your machine.
 
+<p align="center">
+  <img src="docs/demo.gif" alt="Aquarela labeling blueberry images" width="100%">
+</p>
+
 Aquarela is an open source data labeling tool. It runs local first, syncs through a server you host yourself, and works with any AI model. No paid tiers, no locked features.
 
 ## Usage
