@@ -8,6 +8,7 @@ All notable changes to Aquarela are listed here. The format follows
 
 ### Fixed
 
+- The first drag after switching tools draws a box or moves a point instead of being ignored.
 - The canvas shows the image position, for example "2 / 3", when the image's file is missing.
 
 ### Added
