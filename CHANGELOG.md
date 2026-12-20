@@ -12,6 +12,8 @@ All notable changes to Aquarela are listed here. The format follows
 
 ### Added
 
+- Annotations accept polygons, and each project type accepts only its own shapes: boxes in detection, polygons in segmentation and none in classification. Points are no longer accepted, while shapes saved before stay readable.
+
 - Design polygons and shape rules per project type in the API: detection accepts only boxes, segmentation only polygons, classification no shapes yet, and points are removed.
 - Projects have a type, detection, segmentation or classification, required when created and fixed afterwards. Existing projects become detection.
 - Choose the project type, detection, segmentation or classification, when creating a project, and see it as a pill on the home cards and in the project header.

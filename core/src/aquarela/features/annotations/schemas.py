@@ -3,7 +3,7 @@ from typing import Annotated, cast
 from pydantic import BaseModel, Strict
 
 from aquarela.features.annotations.domain import Shape
-from aquarela.shared.schemas import AnyShape, Out
+from aquarela.shared.schemas import AnyShape, Out, StoredShape
 
 
 class AnnotationsIn(BaseModel):
@@ -16,7 +16,7 @@ class AnnotationsIn(BaseModel):
 
 class AnnotationsOut(Out):
     version: int
-    shapes: list[AnyShape]
+    shapes: list[StoredShape]
 
 
 class VersionOut(Out):

@@ -3,7 +3,7 @@ from typing import Annotated, Any, Literal
 from pydantic import BaseModel, BeforeValidator, Field, model_validator
 
 from aquarela.features.images.domain import Status
-from aquarela.shared.schemas import AnyShape, Out
+from aquarela.shared.schemas import Out, StoredShape
 
 MAX_LIMIT = 1000
 DEFAULT_LIMIT = 100
@@ -50,7 +50,7 @@ class ImageOut(Out):
 class GridImageOut(ImageOut):
     """An image of the list; `shapes` is only sent with `include=shapes`."""
 
-    shapes: list[AnyShape] = Field(default_factory=list)
+    shapes: list[StoredShape] = Field(default_factory=list)
 
 
 class ImagePageOut(Out):

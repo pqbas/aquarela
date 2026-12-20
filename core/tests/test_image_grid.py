@@ -221,7 +221,15 @@ def grid(client, project):
         client,
         first,
         [
-            {"id": "s9", "class_id": cat, "type": "point", "x": 5, "y": 6},
+            {
+                "id": "s9",
+                "class_id": cat,
+                "type": "box",
+                "x": 5,
+                "y": 6,
+                "w": 4,
+                "h": 4,
+            },
             {
                 "id": "s1",
                 "class_id": cat,
@@ -231,18 +239,12 @@ def grid(client, project):
                 "w": 30,
                 "h": 20,
             },
-            {
-                "id": "s5",
-                "class_id": cat,
-                "type": "polygon",
-                "points": [[10, 20], [40, 22], [30, 40]],
-            },
         ],
     )
     save_shapes(
         client,
         second,
-        [{"id": "t1", "class_id": cat, "type": "point", "x": 9, "y": 9}],
+        [{"id": "t1", "class_id": cat, "type": "box", "x": 9, "y": 9, "w": 4, "h": 4}],
     )
     r = client.patch(f"/api/images/{images[2]['id']}", json={"status": "done"})
     assert r.status_code == 200
@@ -263,7 +265,7 @@ def test_include_shapes_returns_saved_shapes_per_item(client, grid):
         saved = client.get(f"/api/images/{item['id']}/annotations").json()
         assert item["shapes"] == saved["shapes"]
         assert "version" not in item
-    assert [s["id"] for s in body["items"][0]["shapes"]] == ["s9", "s1", "s5"]
+    assert [s["id"] for s in body["items"][0]["shapes"]] == ["s9", "s1"]
     assert body["items"][3]["shapes"] == []
 
 

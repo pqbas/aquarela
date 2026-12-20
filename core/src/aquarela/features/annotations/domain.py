@@ -3,6 +3,8 @@
 from dataclasses import dataclass, field
 from typing import Literal, Protocol, TypedDict
 
+from aquarela.features.projects.domain import ProjectType
+
 
 class Box(TypedDict):
     id: str
@@ -21,15 +23,14 @@ class Polygon(TypedDict):
     points: list[tuple[float, float]]
 
 
-class Point(TypedDict):
-    id: str
-    class_id: str
-    type: Literal["point"]
-    x: float
-    y: float
+Shape = Box | Polygon
+ShapeType = Literal["box", "polygon"]
 
-
-Shape = Box | Polygon | Point
+ACCEPTED_SHAPES: dict[ProjectType, frozenset[ShapeType]] = {
+    "detection": frozenset({"box"}),
+    "segmentation": frozenset({"polygon"}),
+    "classification": frozenset(),
+}
 
 
 @dataclass
@@ -46,9 +47,7 @@ def corners(shape: Shape) -> list[tuple[float, float]]:
     if shape["type"] == "box":
         x, y = shape["x"], shape["y"]
         return [(x, y), (x + shape["w"], y + shape["h"])]
-    if shape["type"] == "polygon":
-        return [(x, y) for x, y in shape["points"]]
-    return [(shape["x"], shape["y"])]
+    return [(x, y) for x, y in shape["points"]]
 
 
 class AnnotationRepository(Protocol):

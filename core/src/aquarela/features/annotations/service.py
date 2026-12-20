@@ -1,6 +1,12 @@
 """Use cases of the shapes of an image."""
 
-from aquarela.features.annotations.domain import Annotations, Shape, corners
+from aquarela.features.annotations.domain import (
+    ACCEPTED_SHAPES,
+    Annotations,
+    Shape,
+    ShapeType,
+    corners,
+)
 from aquarela.features.images.domain import Image
 from aquarela.shared.errors import InvalidInput
 from aquarela.shared.uow import UnitOfWork
@@ -18,8 +24,9 @@ def save_annotations(
     """Save `shapes` over `version`, the version the client read."""
     with uow:
         image = uow.images.get(iid)
+        accepted = ACCEPTED_SHAPES[uow.projects.get(image.project_id).type]
         class_ids = {c.id for c in uow.classes.get_all(image.project_id)}
-        check_shapes(shapes, class_ids, image)
+        check_shapes(shapes, accepted, class_ids, image)
         annotations = Annotations(iid, version, shapes)
         if version == 0:
             uow.annotations.add(annotations)
@@ -29,12 +36,20 @@ def save_annotations(
         return annotations
 
 
-def check_shapes(shapes: list[Shape], class_ids: set[str], image: Image) -> None:
-    """Ids are unique, classes belong to the project and shapes fit the image."""
+def check_shapes(
+    shapes: list[Shape],
+    accepted: frozenset[ShapeType],
+    class_ids: set[str],
+    image: Image,
+) -> None:
+    """The project accepts each type, ids are unique, classes belong to the
+    project and shapes fit the image."""
     ids = [s["id"] for s in shapes]
     if len(set(ids)) != len(ids):
         raise InvalidInput("shapes: ids must be unique")
     for s in shapes:
+        if s["type"] not in accepted:
+            raise InvalidInput(f"shapes: this project does not accept {s['type']}")
         if s["class_id"] not in class_ids:
             raise InvalidInput(f"shapes: unknown class_id {s['class_id']}")
         if any(
