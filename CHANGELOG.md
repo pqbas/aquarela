@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to Aquarela are listed here. The format follows
+All notable changes to Telescope are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com) and versions follow
 [Semantic Versioning](https://semver.org).
 
@@ -13,7 +13,7 @@ All notable changes to Aquarela are listed here. The format follows
 
 ### Added
 
-- The README opens with a demo GIF of Aquarela.
+- The README opens with a demo GIF of Telescope.
 - The README title and tagline are centered above the demo.
 - Design the image class for classification projects in the API and the data model, with class counts, filters and deletion rules (#90).
 - A segmentation project that still has boxes shows them dashed with a note and a `Delete boxes` button, and the polygon tool waits until they are gone.
@@ -48,15 +48,15 @@ All notable changes to Aquarela are listed here. The format follows
   unreadable folder.
 - The command line only starts the app. `GET /api/folders` and the folder
   argument are gone, and unknown API paths answer `404 not_found`.
-- Creating a project takes only a name. Aquarela creates its folder under
-  `~/aquarela` (`AQUARELA_PROJECTS_DIR`), and project names are unique.
-- Deleting a project sends the folder Aquarela made for it to the system's
-  trash (or `AQUARELA_TRASH_DIR`).
+- Creating a project takes only a name. Telescope creates its folder under
+  `~/telescope` (`TELESCOPE_PROJECTS_DIR`), and project names are unique.
+- Deleting a project sends the folder Telescope made for it to the system's
+  trash (or `TELESCOPE_TRASH_DIR`).
 - API contract for projects created by name, each in its own folder under
-  `~/aquarela`, with deletion sending that folder to the trash.
+  `~/telescope`, with deletion sending that folder to the trash.
 - API contract details for managed projects: folder naming steps, no folder
-  scanning, `AQUARELA_TRASH_DIR` and name rules on rename.
-- Image thumbnails for the project grid, kept in Aquarela's cache, and an
+  scanning, `TELESCOPE_TRASH_DIR` and name rules on rename.
+- Image thumbnails for the project grid, kept in Telescope's cache, and an
   option to list a page of images with their shapes in one request.
 - API contract for the project page grid: image thumbnails with a long-lived
   cache and an option to list a page of images with their shapes.
@@ -76,8 +76,8 @@ All notable changes to Aquarela are listed here. The format follows
   web app, and a check that PR titles follow Conventional Commits.
 - Policy on AI tools and a 400 line limit for pull requests, checked in CI.
 - Server skeleton in Python (FastAPI) with a health endpoint, checked in CI.
-  It is the `aquarela` package on PyPI.
-- `aquarela <folder>` command that opens a project for the folder and serves
+  It is the `telescope-labeler` package on PyPI.
+- `telescope <folder>` command that opens a project for the folder and serves
   the web app, with `--port` and `--no-browser`.
 - SQLite schema as Alembic migrations that run when the server starts.
 - Project and class endpoints. Deleting a class that labels use answers 409.
@@ -88,7 +88,7 @@ All notable changes to Aquarela are listed here. The format follows
 - The web app loads the project, images and labels from the API, saves labels
   after every change and changes the image status from the side panel.
 - `GET /api/projects` returns the image counts of every project, and
-  `aquarela <folder>` opens that folder's project in the browser.
+  `telescope <folder>` opens that folder's project in the browser.
 - The projects home page shares the header and left rail with the canvas, shows
   wide cards with a cover, edit time, progress bar and a link to the first
   unlabeled image, and has search, sorting and an empty state. Inter and
@@ -103,7 +103,7 @@ All notable changes to Aquarela are listed here. The format follows
 - Release workflow actions updated to versions that run on Node.js 24.
 - The API doc now defines status codes, response bodies, validation rules,
   annotation versions and the list of error codes.
-- The repository moved to github.com/pqbas/aquarela.
+- The repository moved to github.com/pqbas/telescope.
 - The Python core is split into `api` (routes) and `db` (engine, migrations,
   repositories) packages, with the command in `cli.py`.
 - The Python core has a `domain` package with entities, repository contracts
@@ -117,9 +117,9 @@ All notable changes to Aquarela are listed here. The format follows
   the response.
 - Class and annotation routes go through the service layer too, and the old
   `db/repositories` modules are gone.
-- The `aquarela <folder>` tests run in-process and start a real command only for
+- The `telescope <folder>` tests run in-process and start a real command only for
   the command line and the exit code, so they take seconds instead of a minute.
-- The tagline describes Aquarela as a labeling tool for computer vision, not a
+- The tagline describes Telescope as a labeling tool for computer vision, not a
   paint app.
 
 ### Fixed
@@ -150,5 +150,5 @@ All notable changes to Aquarela are listed here. The format follows
 
 - Placeholder packages that reserve the name on PyPI, npm and crates.io.
 
-[Unreleased]: https://github.com/pqbas/aquarela/compare/v0.0.2...HEAD
-[0.0.2]: https://github.com/pqbas/aquarela/releases/tag/v0.0.2
+[Unreleased]: https://github.com/pqbas/telescope/compare/v0.0.2...HEAD
+[0.0.2]: https://github.com/pqbas/telescope/releases/tag/v0.0.2

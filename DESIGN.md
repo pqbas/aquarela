@@ -1,4 +1,4 @@
-# Aquarela design
+# Telescope design
 
 Status: draft, October 2026.
 
@@ -10,7 +10,7 @@ service and accept that their data lives in someone else's cloud. They self-host
 a tool whose team features (roles, review) sit behind a paid tier. Or they use a
 desktop app that works well for one person but has no way to share work.
 
-Aquarela removes the trade-off. It is a labeling tool that runs on your own
+Telescope removes the trade-off. It is a labeling tool that runs on your own
 machine or server, lets a whole team label together, and has no paid tier.
 Everything is MIT licensed.
 
@@ -29,7 +29,7 @@ Everything is MIT licensed.
 - AI-assisted labeling. It comes later (see Later), once the labeling and
   collaboration core is solid.
 - Video, point clouds, audio and text labeling. Images first.
-- Training models inside Aquarela. It labels data; training happens elsewhere.
+- Training models inside Telescope. It labels data; training happens elsewhere.
 - A hosted cloud offering.
 - Workforce management (payments, worker marketplaces).
 
@@ -52,18 +52,19 @@ Everything is MIT licensed.
 
 ## Architecture
 
-Aquarela has two parts.
+Telescope has two parts.
 
 ### Core (Python)
 
 One program that holds everything. It ships as a Docker image and as the
-`aquarela` package on PyPI, so it runs with `uvx aquarela`.
+`telescope-labeler` package on PyPI, so it runs with
+`uvx --from telescope-labeler telescope`.
 
 - **HTTP and WebSocket server** with FastAPI. Serves the API, the live sync
   channel and the web app itself (bundled in the package).
 - **Storage.** SQLite by default, Postgres for teams. Images added in the app
   are copied into the project's folder, on disk or, for teams, in an S3
-  compatible bucket. Aquarela never reads images from anywhere else.
+  compatible bucket. Telescope never reads images from anywhere else.
 - **Sync.** Each image's annotations are a Yjs document, handled on the server
   by `pycrdt`, the Python bindings of the official Rust port. Clients send
   small updates, the server merges and persists them, and broadcasts them to
@@ -137,13 +138,13 @@ API in [docs/api.md](docs/api.md).
 With Docker:
 
 ```bash
-docker run -p 8080:8080 -v ~/aquarela-data:/data ghcr.io/aquarelahq/aquarela
+docker run -p 8080:8080 -v ~/telescope-data:/data ghcr.io/pqbas/telescope
 ```
 
-The image sets `AQUARELA_PROJECTS_DIR=/data/projects`, so projects live in the
+The image sets `TELESCOPE_PROJECTS_DIR=/data/projects`, so projects live in the
 mounted volume.
 
-Without Docker, run `uvx aquarela`. It starts the server and opens the app.
+Without Docker, run `uvx telescope`. It starts the server and opens the app.
 `--port` picks another port and `--no-browser` skips opening the browser. It
 takes no folder: projects are created in the app.
 
@@ -152,7 +153,7 @@ an optional S3 bucket.
 
 ## Security
 
-- Nothing leaves the machine. Aquarela makes no outbound calls and has no
+- Nothing leaves the machine. Telescope makes no outbound calls and has no
   telemetry.
 - Team mode requires login. Passwords are hashed with Argon2, and OIDC sign-in
   is supported for organizations that have it.
@@ -163,10 +164,10 @@ The first release is deliberately small and complete.
 
 - One user, local, no login.
 - Image projects created in the app, each with its own folder under
-  `~/aquarela` (or `AQUARELA_PROJECTS_DIR`).
+  `~/telescope` (or `TELESCOPE_PROJECTS_DIR`).
 - Boxes, polygons and points, with classes and hotkeys.
 - Export to YOLO and COCO.
-- Docker image and `uvx aquarela`.
+- Docker image and `uvx telescope`.
 
 The sync layer is designed in from day one so collaboration in v0.2 does not
 require a rewrite.
@@ -186,7 +187,7 @@ Progress is tracked in [ROADMAP.md](ROADMAP.md) and released changes in
 
 AI-assisted labeling. Models (YOLO, SAM, or your own) run as separate services
 and speak a small HTTP contract (`GET /info`, `POST /predict` returning shapes).
-Aquarela can start them as containers or register them by URL. This is designed
+Telescope can start them as containers or register them by URL. This is designed
 after v0.2, on top of the collaboration core.
 
 ## Repository layout
