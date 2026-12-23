@@ -5,8 +5,8 @@ import { TYPE_ORDER, TYPES } from "./ProjectType";
 
 type Failure = { kind: "taken"; name: string } | { kind: "storage" } | { kind: "network" };
 
-const STORAGE = "Aquarela could not create the project's folder. Check that there is free space and try again.";
-const UNREACHABLE = "Cannot reach the server. Check that Aquarela is still running.";
+const STORAGE = "Gazerbeam could not create the project's folder. Check that there is free space and try again.";
+const UNREACHABLE = "Cannot reach the server. Check that Gazerbeam is still running.";
 
 export function NewProject({ onClose }: { onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);

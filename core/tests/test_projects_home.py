@@ -2,7 +2,7 @@ import threading
 
 import pytest
 
-from aquarela import cli
+from gazerbeam import cli
 
 STATUSES = {"todo", "in_progress", "in_review", "done"}
 

@@ -6,14 +6,14 @@ const REASON: Record<string, string> = {
   unsupported_file: "Not a supported image. Use JPEG, PNG, WebP or BMP.",
   name_taken: "This project already has an image with this name.",
   file_too_large: "The file is too large.",
-  storage_error: "Aquarela could not save the file. Check that there is free space.",
+  storage_error: "Gazerbeam could not save the file. Check that there is free space.",
 };
-const FALLBACK_REASON = "Aquarela could not add this file.";
+const FALLBACK_REASON = "Gazerbeam could not add this file.";
 
 const STOP: Record<StopKind, string> = {
-  network: "Cannot reach the server. Check that Aquarela is still running.",
+  network: "Cannot reach the server. Check that Gazerbeam is still running.",
   missing: "This project no longer exists.",
-  storage: "Aquarela cannot write to this project's folder.",
+  storage: "Gazerbeam cannot write to this project's folder.",
   rejected: "The server did not accept these files.",
   cancelled: "Upload cancelled.",
 };

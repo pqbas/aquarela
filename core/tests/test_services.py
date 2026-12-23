@@ -3,12 +3,12 @@
 import pytest
 from fakes import FakeUnitOfWork
 
-from aquarela.features.annotations import service as annotations
-from aquarela.features.classes import service as classes
-from aquarela.features.images import service as images
-from aquarela.features.images.domain import Image
-from aquarela.features.projects import service as projects
-from aquarela.shared.errors import (
+from gazerbeam.features.annotations import service as annotations
+from gazerbeam.features.classes import service as classes
+from gazerbeam.features.images import service as images
+from gazerbeam.features.images.domain import Image
+from gazerbeam.features.projects import service as projects
+from gazerbeam.shared.errors import (
     ClassInUse,
     InvalidInput,
     NameTaken,
@@ -24,7 +24,7 @@ def uow():
 
 @pytest.fixture
 def pid(uow, tmp_path, monkeypatch):
-    monkeypatch.setenv("AQUARELA_PROJECTS_DIR", str(tmp_path / "projects"))
+    monkeypatch.setenv("GAZERBEAM_PROJECTS_DIR", str(tmp_path / "projects"))
     project = projects.create_project(uow, "Cats")
     with uow:
         for i, name in enumerate(("a.png", "b.png")):

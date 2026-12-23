@@ -6,8 +6,8 @@ from alembic import command
 from alembic.config import Config
 from fastapi.testclient import TestClient
 
-import aquarela.db
-from aquarela.main import app
+import gazerbeam.db
+from gazerbeam.main import app
 
 TYPES = ["detection", "segmentation", "classification"]
 
@@ -213,7 +213,7 @@ def old_database(tmp_path):
     url = f"sqlite:///{db}"
     cfg = Config()
     cfg.set_main_option(
-        "script_location", str(Path(aquarela.db.__file__).parent / "migrations")
+        "script_location", str(Path(gazerbeam.db.__file__).parent / "migrations")
     )
     cfg.set_main_option("sqlalchemy.url", url)
     command.upgrade(cfg, "0002")
@@ -269,7 +269,7 @@ def test_migration_turns_existing_projects_into_detection(
         )
     check.close()
 
-    monkeypatch.setenv("AQUARELA_DATABASE_URL", url)
+    monkeypatch.setenv("GAZERBEAM_DATABASE_URL", url)
     with TestClient(app, base_url="http://localhost") as client:
         listed = client.get("/api/projects").json()
         assert [(p["id"], p["name"], p["path"], p["type"]) for p in listed] == [
@@ -292,6 +292,6 @@ def test_migration_on_an_empty_database_leaves_no_projects(old_database, monkeyp
     _db, url, cfg, con = old_database
     con.close()
     command.upgrade(cfg, "head")
-    monkeypatch.setenv("AQUARELA_DATABASE_URL", url)
+    monkeypatch.setenv("GAZERBEAM_DATABASE_URL", url)
     with TestClient(app, base_url="http://localhost") as client:
         assert client.get("/api/projects").json() == []

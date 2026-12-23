@@ -15,8 +15,8 @@ PIXEL_LIMIT = 178_956_970
 
 @pytest.fixture(autouse=True)
 def small_limits(monkeypatch):
-    monkeypatch.setenv("AQUARELA_MAX_UPLOAD_FILES", str(MAX_FILES))
-    monkeypatch.setenv("AQUARELA_MAX_UPLOAD_BYTES", str(MAX_BYTES))
+    monkeypatch.setenv("GAZERBEAM_MAX_UPLOAD_FILES", str(MAX_FILES))
+    monkeypatch.setenv("GAZERBEAM_MAX_UPLOAD_BYTES", str(MAX_BYTES))
 
 
 def encode(fmt, size=(12, 8), **options):
