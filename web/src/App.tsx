@@ -198,7 +198,7 @@ export function ProjectView({ project, imageId, panel }: Props) {
       setActiveClass(cls);
       setSelectedId(null);
     } catch {
-      setClassError("Could not save the class. Check that Aquarela is still running and try again.");
+      setClassError("Could not save the class. Check that Telescope is still running and try again.");
     } finally {
       setPicking(false);
     }
@@ -221,7 +221,7 @@ export function ProjectView({ project, imageId, panel }: Props) {
       setActiveClass(created.id);
       setNewName("");
     } catch {
-      setClassError("Could not save the class. Check that Aquarela is still running and try again.");
+      setClassError("Could not save the class. Check that Telescope is still running and try again.");
     } finally {
       setPicking(false);
     }
@@ -287,7 +287,7 @@ export function ProjectView({ project, imageId, panel }: Props) {
       <Shell rail={<HomeRail />}>
         <div className="notice">
           <Link to="/">Projects</Link>
-          <p className="empty">Cannot reach the server. Check that Aquarela is running and reload.</p>
+          <p className="empty">Cannot reach the server. Check that Telescope is running and reload.</p>
         </div>
       </Shell>
     );
@@ -340,7 +340,7 @@ export function ProjectView({ project, imageId, panel }: Props) {
       <main>
         <SoonNote type={project.type} />
         {legacy && blocked && image && <BoxNote count={boxes.length} onDelete={() => setBoxes([])} />}
-        {saveFailed === "offline" && <p className="soon error" role="alert">Cannot reach the server. Check that Aquarela is still running.</p>}
+        {saveFailed === "offline" && <p className="soon error" role="alert">Cannot reach the server. Check that Telescope is still running.</p>}
         {fileMissing && (
           <div className="emptywrap">
             <div className="blank">

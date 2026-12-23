@@ -1,4 +1,4 @@
-"""Acceptance tests for serving the web app with aquarela (issue #9)."""
+"""Acceptance tests for serving the web app with telescope (issue #9)."""
 
 import json
 import re
@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from aquarela.main import app
+from telescope.main import app
 
 CORE_DIR = Path(__file__).resolve().parent.parent
 HOST = "127.0.0.1"
@@ -21,7 +21,7 @@ STARTUP_TIMEOUT = 60
 @pytest.fixture
 def database(tmp_path, monkeypatch):
     url = f"sqlite:///{tmp_path / 'serve.db'}"
-    monkeypatch.setenv("AQUARELA_DATABASE_URL", url)
+    monkeypatch.setenv("TELESCOPE_DATABASE_URL", url)
     return url
 
 
@@ -126,7 +126,7 @@ def pick_free_port():
 
 
 def command(args, port):
-    return ["uv", "run", "aquarela", *args, "--port", f"{port}", "--no-browser"]
+    return ["uv", "run", "telescope", *args, "--port", f"{port}", "--no-browser"]
 
 
 def test_command_line_serves_the_app_on_the_given_port(database):

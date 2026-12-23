@@ -3,17 +3,17 @@
 from collections import Counter
 from copy import deepcopy
 
-from aquarela.features.annotations.domain import Annotations
-from aquarela.features.images.domain import (
+from telescope.features.annotations.domain import Annotations
+from telescope.features.images.domain import (
     STATUSES,
     UNLABELED,
     ImagePage,
     ImageStats,
 )
-from aquarela.features.images.storage import LocalImageFiles
-from aquarela.features.images.thumbnails import LocalThumbnails
-from aquarela.features.projects.storage import LocalProjectFolders
-from aquarela.shared.errors import (
+from telescope.features.images.storage import LocalImageFiles
+from telescope.features.images.thumbnails import LocalThumbnails
+from telescope.features.projects.storage import LocalProjectFolders
+from telescope.shared.errors import (
     Conflict,
     KeyTaken,
     NameTaken,

@@ -5,5 +5,5 @@ target/
 __pycache__/
 .venv/
 *.db
-core/src/aquarela/static/
+core/src/telescope/static/
 *.tsbuildinfo

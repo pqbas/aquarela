@@ -12,12 +12,12 @@ def test_folder_browsing_endpoint_is_gone(client, tmp_path):
 
 
 def test_command_rejects_a_folder_argument_without_serving(tmp_path, monkeypatch):
-    monkeypatch.setenv("AQUARELA_DATABASE_URL", f"sqlite:///{tmp_path / 'cli.db'}")
+    monkeypatch.setenv("TELESCOPE_DATABASE_URL", f"sqlite:///{tmp_path / 'cli.db'}")
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
         port = sock.getsockname()[1]
     result = subprocess.run(
-        ["uv", "run", "aquarela", str(tmp_path), "--port", f"{port}", "--no-browser"],
+        ["uv", "run", "telescope", str(tmp_path), "--port", f"{port}", "--no-browser"],
         cwd=CORE_DIR,
         check=False,
         capture_output=True,

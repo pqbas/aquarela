@@ -2,13 +2,13 @@
 
 import pytest
 
-from aquarela.db.engine import make_engine, migrate
-from aquarela.db.uow import SqlUnitOfWork
-from aquarela.features.annotations.domain import Annotations
-from aquarela.features.classes.domain import LabelClass
-from aquarela.features.images.domain import Image
-from aquarela.features.projects.domain import Project
-from aquarela.shared.errors import KeyTaken, NameTaken, NotFound, VersionConflict
+from telescope.db.engine import make_engine, migrate
+from telescope.db.uow import SqlUnitOfWork
+from telescope.features.annotations.domain import Annotations
+from telescope.features.classes.domain import LabelClass
+from telescope.features.images.domain import Image
+from telescope.features.projects.domain import Project
+from telescope.shared.errors import KeyTaken, NameTaken, NotFound, VersionConflict
 
 
 @pytest.fixture

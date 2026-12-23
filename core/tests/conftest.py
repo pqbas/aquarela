@@ -7,7 +7,7 @@ import pytest
 from fastapi.testclient import TestClient
 from PIL import Image
 
-from aquarela.main import app
+from telescope.main import app
 
 image_ids = itertools.count(1)
 
@@ -15,7 +15,7 @@ image_ids = itertools.count(1)
 @pytest.fixture
 def projects_dir(tmp_path, monkeypatch):
     path = tmp_path / "projects"
-    monkeypatch.setenv("AQUARELA_PROJECTS_DIR", str(path))
+    monkeypatch.setenv("TELESCOPE_PROJECTS_DIR", str(path))
     return path
 
 
@@ -23,7 +23,7 @@ def projects_dir(tmp_path, monkeypatch):
 def trash(tmp_path, monkeypatch):
     path = tmp_path / "trash"
     path.mkdir()
-    monkeypatch.setenv("AQUARELA_TRASH_DIR", str(path))
+    monkeypatch.setenv("TELESCOPE_TRASH_DIR", str(path))
     return lambda: sorted(path.iterdir())
 
 
@@ -34,7 +34,7 @@ def db_path(tmp_path):
 
 @pytest.fixture
 def client(db_path, projects_dir, trash, monkeypatch):
-    monkeypatch.setenv("AQUARELA_DATABASE_URL", f"sqlite:///{db_path}")
+    monkeypatch.setenv("TELESCOPE_DATABASE_URL", f"sqlite:///{db_path}")
     with TestClient(app, base_url="http://localhost") as c:
         yield c
 

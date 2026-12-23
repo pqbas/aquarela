@@ -96,6 +96,7 @@ All notable changes to Aquarela are listed here. The format follows
 
 ### Changed
 
+- The project is renamed from Aquarela to Telescope. The command is `telescope`, the packages are `telescope-labeler` on PyPI, npm and crates.io (they were `aquarela`), environment variables start with `TELESCOPE_`, the default data lives in `~/.telescope` and new project folders go under `~/telescope`. The repository is github.com/pqbas/telescope.
 - `docs/api.md` is a compact reference, with endpoint tables, models defined once and short rules.
 - The web app and CI use pnpm instead of npm. The release still publishes with
   npm for Trusted Publishing.

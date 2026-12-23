@@ -142,7 +142,7 @@ export function Home() {
     <Shell rail={<HomeRail />}>
       <main>
         {state.kind === "loading" && <p className="empty pad">Loading...</p>}
-        {state.kind === "error" && <p className="empty pad">Cannot reach the server. Check that aquarela is running and reload.</p>}
+        {state.kind === "error" && <p className="empty pad">Cannot reach the server. Check that telescope is running and reload.</p>}
         {state.kind === "ready" && (state.projects.length === 0 ? <EmptyState onNew={openForm} /> : <Projects projects={state.projects} onNew={openForm} />)}
         {creating && state.kind === "ready" && <NewProject onClose={() => setCreating(false)} />}
       </main>

@@ -1,10 +1,10 @@
 {
-  "name": "aquarela",
+  "name": "telescope-labeler",
   "version": "0.0.2",
   "description": "Open source data labeling tool for computer vision. Label your images and build datasets, all on your machine.",
   "main": "index.js",
   "license": "MIT",
   "author": "Percy Cubas",
-  "repository": { "type": "git", "url": "git+https://github.com/pqbas/aquarela.git" },
+  "repository": { "type": "git", "url": "git+https://github.com/pqbas/telescope.git" },
   "files": ["index.js", "README.md", "LICENSE"]
 }
