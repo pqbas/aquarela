@@ -1,5 +1,5 @@
 name: "🚀 Feature request"
-description: Propose a new feature or idea for Gazerbeam
+description: Propose a new feature or idea for Aquarela
 labels: [enhancement]
 body:
   - type: textarea
@@ -26,4 +26,4 @@ body:
       label: Your contribution
       description: |
         Could you help, for example by testing it or by opening a PR once the
-        idea is approved? Read the [contributing guide](https://github.com/pqbas/gazerbeam/blob/main/CONTRIBUTING.md) first.
+        idea is approved? Read the [contributing guide](https://github.com/pqbas/aquarela/blob/main/CONTRIBUTING.md) first.

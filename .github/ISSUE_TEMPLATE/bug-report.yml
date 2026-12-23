@@ -1,5 +1,5 @@
 name: "🐛 Bug report"
-description: Something in Gazerbeam does not work as expected
+description: Something in Aquarela does not work as expected
 labels: [bug]
 body:
   - type: markdown
@@ -39,7 +39,7 @@ body:
     attributes:
       label: System info
       placeholder: |
-        Gazerbeam version: 0.1.0
+        Aquarela version: 0.1.0
         Install: Docker, binary or from source
         OS: macOS 15
         Browser: Chrome 141
@@ -49,7 +49,7 @@ body:
     attributes:
       label: Checklist
       options:
-        - label: I checked that this bug is not already reported in the [open issues](https://github.com/pqbas/gazerbeam/issues).
+        - label: I checked that this bug is not already reported in the [open issues](https://github.com/pqbas/aquarela/issues).
           required: true
         - label: I included the steps, the system info and complete error messages.
           required: true
