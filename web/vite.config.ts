@@ -3,6 +3,6 @@ import react from "@vitejs/plugin-react";
 
 export default defineConfig({
   plugins: [react()],
-  build: { outDir: "../core/src/aquarela/static", emptyOutDir: true },
+  build: { outDir: "../core/src/telescope/static", emptyOutDir: true },
   server: { proxy: { "/api": "http://127.0.0.1:8080" } },
 });

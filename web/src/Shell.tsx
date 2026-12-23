@@ -14,7 +14,7 @@ export function Shell({ crumb, rail, tabs, action, panel, children }: ShellProps
   return (
     <div className={`app${panel ? " with-panel" : ""}`}>
       <header>
-        <Link to="/" className="logo"><i />Aquarela</Link>
+        <Link to="/" className="logo"><i />Telescope</Link>
         {crumb && <nav className="crumb" aria-label="Breadcrumb">{crumb}</nav>}
         {tabs}
         <div className="spacer" />

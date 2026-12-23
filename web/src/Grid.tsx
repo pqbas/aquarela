@@ -205,7 +205,7 @@ function GridBody({ projectId, status, total, colors, onClear }: BodyProps) {
         {rendered}
         {showError && (
           <div className="rowerr" role="alert" style={{ top: errorTop }}>
-            <span>Cannot reach the server. Check that Aquarela is still running.</span>
+            <span>Cannot reach the server. Check that Telescope is still running.</span>
             <button type="button" className="btn" onClick={() => void retry(projectId, status, PAGE)}>Retry</button>
           </div>
         )}

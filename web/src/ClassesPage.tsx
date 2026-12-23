@@ -8,7 +8,7 @@ import { Link } from "./route";
 import { TypePill } from "./ProjectType";
 import { HomeRail, ProjectTabs, Shell } from "./Shell";
 
-const UNREACHABLE = "Cannot reach the server. Check that Aquarela is still running.";
+const UNREACHABLE = "Cannot reach the server. Check that Telescope is still running.";
 const FAILED = "Could not save the change. Reload the page and try again.";
 const taken = (name: string) => `A class named "${name}" already exists.`;
 

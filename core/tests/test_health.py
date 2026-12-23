@@ -1,6 +1,6 @@
 from fastapi.testclient import TestClient
 
-from aquarela.main import app
+from telescope.main import app
 
 client = TestClient(app, base_url="http://localhost")
 
