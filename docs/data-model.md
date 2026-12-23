@@ -11,7 +11,7 @@ CREATE TABLE projects (
   type        TEXT NOT NULL
               CHECK (type IN ('detection', 'segmentation', 'classification')),
   root_path   TEXT NOT NULL,              -- folder that holds the images
-  owns_folder BOOLEAN NOT NULL DEFAULT FALSE, -- Aquarela created root_path
+  owns_folder BOOLEAN NOT NULL DEFAULT FALSE, -- Telescope created root_path
   created_at  INTEGER NOT NULL,
   updated_at  INTEGER NOT NULL
 );
@@ -64,13 +64,13 @@ CREATE INDEX annotations_class ON annotations (class_id)
   source of truth, so a shapes table would only be a copy to keep in sync.
 - **Adding an image copies its file into the project folder.** The row stores
   only the file name, in `rel_path`, and is written together with the file, so
-  a row never points to a file Aquarela did not write. Images sit directly in
+  a row never points to a file Telescope did not write. Images sit directly in
   the folder, with no subfolders.
 - **Image names are unique ignoring letter case in the API, not in the
   schema.** Case-insensitive file systems, such as the default on macOS and
   Windows, would otherwise let two names share one file. `UNIQUE (project_id,
   rel_path)` stays as the exact-case guard.
-- **Aquarela only deletes folders it created.** `owns_folder` is true for
+- **Telescope only deletes folders it created.** `owns_folder` is true for
   every project created from the app. The migration that adds it leaves every
   existing project false, since earlier versions only linked folders the user
   already had, so deleting one of those never touches the user's files.
@@ -115,7 +115,7 @@ CREATE INDEX annotations_class ON annotations (class_id)
   each counted once. Migration `0004` adds the column `NULL` with a named key
   through `batch_alter_table`, since SQLite cannot add a constraint in place.
 - **Thumbnails are files, not rows.** They are a cache that can be rebuilt
-  from the original, kept in Aquarela's own cache folder per project id, not
+  from the original, kept in Telescope's own cache folder per project id, not
   in the user's folders, so the schema does not change.
 - **The image list with shapes joins `annotations` by its primary key**, one
   page at a time, so the grid gets its boxes without one request per image
