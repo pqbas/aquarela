@@ -11,7 +11,7 @@ TOLERANCE = 10
 @pytest.fixture(autouse=True)
 def cache_dir(tmp_path, monkeypatch):
     path = tmp_path / "cache"
-    monkeypatch.setenv("AQUARELA_CACHE_DIR", str(path))
+    monkeypatch.setenv("GAZERBEAM_CACHE_DIR", str(path))
     return path
 
 

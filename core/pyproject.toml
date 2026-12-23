@@ -1,5 +1,5 @@
 [project]
-name = "aquarela"
+name = "gazerbeam"
 version = "0.0.2"
 description = "Open source data labeling tool for computer vision. Label your images and build datasets, all on your machine."
 readme = "README.md"
@@ -16,10 +16,10 @@ dependencies = [
 ]
 
 [project.scripts]
-aquarela = "aquarela.cli:main"
+gazerbeam = "gazerbeam.cli:main"
 
 [project.urls]
-Homepage = "https://github.com/pqbas/aquarela"
+Homepage = "https://github.com/pqbas/gazerbeam"
 
 [build-system]
 requires = ["uv_build>=0.13.1,<0.14.0"]

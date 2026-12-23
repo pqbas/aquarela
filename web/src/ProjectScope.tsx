@@ -53,7 +53,7 @@ export function ProjectScope({ projectId, imageId, view }: { projectId: string; 
     return (
       <Notice>
         <Link to="/">Projects</Link>
-        <p className="empty">Cannot reach the server. Check that Aquarela is running and reload.</p>
+        <p className="empty">Cannot reach the server. Check that Gazerbeam is running and reload.</p>
       </Notice>
     );
   }
