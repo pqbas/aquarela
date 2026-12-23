@@ -1,29 +1,29 @@
 # Roadmap
 
-Where Gazerbeam is going. Finished work moves to the [changelog](CHANGELOG.md).
+Where Aquarela is going. Finished work moves to the [changelog](CHANGELOG.md).
 The reasons behind each step are in the [design doc](DESIGN.md). Each item
 links to its issue, and the issues of a version are grouped in a
-[milestone](https://github.com/pqbas/gazerbeam/milestones).
+[milestone](https://github.com/pqbas/aquarela/milestones).
 
 ## v0.1. Label alone, locally
 
 - [x] Image canvas with pan, zoom and boxes
 - [x] [API](docs/api.md) and [data model](docs/data-model.md)
-- [x] Server skeleton and CI ([#3](https://github.com/pqbas/gazerbeam/issues/3))
-- [x] SQLite schema ([#4](https://github.com/pqbas/gazerbeam/issues/4))
-- [x] Projects and classes API ([#5](https://github.com/pqbas/gazerbeam/issues/5))
-- [x] Images API ([#6](https://github.com/pqbas/gazerbeam/issues/6))
-- [x] Annotations API ([#7](https://github.com/pqbas/gazerbeam/issues/7))
-- [x] Web app connected to the API ([#8](https://github.com/pqbas/gazerbeam/issues/8))
-- [x] Web app served from the binary ([#9](https://github.com/pqbas/gazerbeam/issues/9))
-- [x] Projects home page ([#32](https://github.com/pqbas/gazerbeam/issues/32))
-- [x] Add images from the app ([#52](https://github.com/pqbas/gazerbeam/issues/52))
-- [x] Create and edit classes from the app ([#69](https://github.com/pqbas/gazerbeam/issues/69))
-- [x] Project types: detection, segmentation, classification ([#88](https://github.com/pqbas/gazerbeam/issues/88))
-- [x] Polygons for segmentation ([#89](https://github.com/pqbas/gazerbeam/issues/89))
-- [ ] Classification labeling ([#90](https://github.com/pqbas/gazerbeam/issues/90))
+- [x] Server skeleton and CI ([#3](https://github.com/pqbas/aquarela/issues/3))
+- [x] SQLite schema ([#4](https://github.com/pqbas/aquarela/issues/4))
+- [x] Projects and classes API ([#5](https://github.com/pqbas/aquarela/issues/5))
+- [x] Images API ([#6](https://github.com/pqbas/aquarela/issues/6))
+- [x] Annotations API ([#7](https://github.com/pqbas/aquarela/issues/7))
+- [x] Web app connected to the API ([#8](https://github.com/pqbas/aquarela/issues/8))
+- [x] Web app served from the binary ([#9](https://github.com/pqbas/aquarela/issues/9))
+- [x] Projects home page ([#32](https://github.com/pqbas/aquarela/issues/32))
+- [x] Add images from the app ([#52](https://github.com/pqbas/aquarela/issues/52))
+- [x] Create and edit classes from the app ([#69](https://github.com/pqbas/aquarela/issues/69))
+- [x] Project types: detection, segmentation, classification ([#88](https://github.com/pqbas/aquarela/issues/88))
+- [x] Polygons for segmentation ([#89](https://github.com/pqbas/aquarela/issues/89))
+- [ ] Classification labeling ([#90](https://github.com/pqbas/aquarela/issues/90))
 - [ ] Export to YOLO and COCO
-- [ ] Docker image and `uvx gazerbeam`
+- [ ] Docker image and `uvx aquarela`
 
 ## v0.2. Label together
 
