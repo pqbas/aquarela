@@ -13,6 +13,7 @@ All notable changes to Telescope are listed here. The format follows
 
 ### Added
 
+- `scripts/record-demo.py` records the README demo in an isolated copy of the app, and the demo shows the Telescope name.
 - The README opens with a demo GIF of Telescope.
 - The README title and tagline are centered above the demo.
 - Design the image class for classification projects in the API and the data model, with class counts, filters and deletion rules (#90).
