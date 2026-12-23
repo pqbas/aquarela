@@ -1,5 +1,5 @@
 {
-  "name": "@gazerbeam/web",
+  "name": "@aquarelahq/web",
   "private": true,
   "version": "0.0.0",
   "packageManager": "pnpm@12.25.1",

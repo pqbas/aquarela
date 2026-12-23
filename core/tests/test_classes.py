@@ -1,7 +1,7 @@
 import json
 import sqlite3
 
-from gazerbeam.db.engine import database_url
+from aquarela.db.engine import database_url
 
 
 def url(project, cid=""):

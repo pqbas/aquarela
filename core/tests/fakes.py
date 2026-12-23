@@ -3,17 +3,17 @@
 from collections import Counter
 from copy import deepcopy
 
-from gazerbeam.features.annotations.domain import Annotations
-from gazerbeam.features.images.domain import (
+from aquarela.features.annotations.domain import Annotations
+from aquarela.features.images.domain import (
     STATUSES,
     UNLABELED,
     ImagePage,
     ImageStats,
 )
-from gazerbeam.features.images.storage import LocalImageFiles
-from gazerbeam.features.images.thumbnails import LocalThumbnails
-from gazerbeam.features.projects.storage import LocalProjectFolders
-from gazerbeam.shared.errors import (
+from aquarela.features.images.storage import LocalImageFiles
+from aquarela.features.images.thumbnails import LocalThumbnails
+from aquarela.features.projects.storage import LocalProjectFolders
+from aquarela.shared.errors import (
     Conflict,
     KeyTaken,
     NameTaken,

@@ -2,13 +2,13 @@
 
 import pytest
 
-from gazerbeam.db.engine import make_engine, migrate
-from gazerbeam.db.uow import SqlUnitOfWork
-from gazerbeam.features.annotations.domain import Annotations
-from gazerbeam.features.classes.domain import LabelClass
-from gazerbeam.features.images.domain import Image
-from gazerbeam.features.projects.domain import Project
-from gazerbeam.shared.errors import KeyTaken, NameTaken, NotFound, VersionConflict
+from aquarela.db.engine import make_engine, migrate
+from aquarela.db.uow import SqlUnitOfWork
+from aquarela.features.annotations.domain import Annotations
+from aquarela.features.classes.domain import LabelClass
+from aquarela.features.images.domain import Image
+from aquarela.features.projects.domain import Project
+from aquarela.shared.errors import KeyTaken, NameTaken, NotFound, VersionConflict
 
 
 @pytest.fixture
