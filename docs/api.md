@@ -74,7 +74,7 @@ Any other field, `path` included and `type` in `PATCH`, is `422`.
 **Project**
 
 ```json
-{"id": "01JA…", "name": "Cats", "type": "detection", "path": "/home/ana/aquarela/Cats", "created_at": 1730000000000, "updated_at": 1730000000000}
+{"id": "01JA…", "name": "Cats", "type": "detection", "path": "/home/ana/gazerbeam/Cats", "created_at": 1730000000000, "updated_at": 1730000000000}
 ```
 
 **ProjectSummary**: `Project` plus
@@ -112,7 +112,7 @@ Rules:
 - `name` is trimmed, cannot be blank, and is unique ignoring case. `PATCH`
   compares only with other projects, so a case-only rename works.
 - `POST` creates the project's own empty folder in the projects root
-  (`~/aquarela`, or `AQUARELA_PROJECTS_DIR`). The folder is named after the
+  (`~/gazerbeam`, or `GAZERBEAM_PROJECTS_DIR`). The folder is named after the
   project, cleaned for the file system (`project` if nothing valid is left),
   and gets ` 2`, ` 3`… when the name exists on disk; an existing folder is
   never reused. If the root or folder cannot be created, `500 storage_error`
@@ -120,7 +120,7 @@ Rules:
 - Images exist only when added through the API. Files copied into the folder
   by hand are not listed; an image whose file was removed by hand keeps its
   row, and its `file` answers `404`.
-- `DELETE` moves the folder to the OS trash (or into `AQUARELA_TRASH_DIR` when
+- `DELETE` moves the folder to the OS trash (or into `GAZERBEAM_TRASH_DIR` when
   set) and removes the project's thumbnails. If the move fails,
   `500 storage_error` and nothing changes.
 
@@ -214,8 +214,8 @@ Rules for the list:
 - `Cache-Control: private, max-age=31536000, immutable`.
 - `404 not_found` when the image does not exist, its file is gone, or the
   file is not a readable image.
-- Thumbnails are cached under `~/.aquarela/cache/thumbnails/` (or
-  `AQUARELA_CACHE_DIR`), never in a user folder.
+- Thumbnails are cached under `~/.gazerbeam/cache/thumbnails/` (or
+  `GAZERBEAM_CACHE_DIR`), never in a user folder.
 
 ### Adding images
 
@@ -231,12 +231,12 @@ order the files were sent):
 
 - `added` items are `Image`, all `todo`, with increasing `id`s in send order.
 - `failed[].file` is the part's file name exactly as sent, `""` if none.
-- Each file is accepted or rejected on its own. Aquarela never overwrites or
+- Each file is accepted or rejected on its own. Gazerbeam never overwrites or
   renames a file. Large drops are sent as several requests; a failed request
   does not undo earlier ones.
 - Limits: 100 files per request, 100 MB (104,857,600 bytes) per file,
-  178,956,970 pixels per image. `AQUARELA_MAX_UPLOAD_FILES` and
-  `AQUARELA_MAX_UPLOAD_BYTES` lower the first two (read at startup, for tests).
+  178,956,970 pixels per image. `GAZERBEAM_MAX_UPLOAD_FILES` and
+  `GAZERBEAM_MAX_UPLOAD_BYTES` lower the first two (read at startup, for tests).
 
 Whole request rejected, nothing added, by the first that applies:
 

@@ -1,17 +1,17 @@
 # Contributing
 
-Thanks for your interest in Aquarela.
+Thanks for your interest in Gazerbeam.
 
 ## Current status
 
-Aquarela is in early development and is **not open to code contributions
+Gazerbeam is in early development and is **not open to code contributions
 yet**. You are welcome to:
 
 - Report a bug.
 - Propose an idea or a feature.
 - Ask a question.
 
-Open an [issue](https://github.com/pqbas/aquarela/issues) for any of
+Open an [issue](https://github.com/pqbas/gazerbeam/issues) for any of
 these. The maintainer reviews every proposal and decides whether it fits the
 [roadmap](ROADMAP.md). Pull requests are only merged after the maintainer
 approves them, and pull requests without an approved issue may be closed.
@@ -23,7 +23,7 @@ when the project opens up.
 
 | File | What it holds |
 |---|---|
-| [DESIGN.md](DESIGN.md) | What Aquarela is and why it is built this way |
+| [DESIGN.md](DESIGN.md) | What Gazerbeam is and why it is built this way |
 | [docs/api.md](docs/api.md) | The HTTP API |
 | [docs/data-model.md](docs/data-model.md) | The database schema |
 | [ROADMAP.md](ROADMAP.md) | What comes next |
@@ -132,7 +132,7 @@ pnpm build     # type check and production build, the same check CI runs
 
 ```bash
 cd core
-uv run aquarela  # http://127.0.0.1:8080, after pnpm build in web/
+uv run gazerbeam  # http://127.0.0.1:8080, after pnpm build in web/
 uv run pytest
 ```
 

@@ -16,7 +16,7 @@ closed. Typo and docs fixes can skip this.
 ## Before submitting
 
 - [ ] This PR only fixes a typo or improves the docs (you can skip the other checks).
-- [ ] I read the [contributing guide](https://github.com/pqbas/aquarela/blob/main/CONTRIBUTING.md).
+- [ ] I read the [contributing guide](https://github.com/pqbas/gazerbeam/blob/main/CONTRIBUTING.md).
 - [ ] The change was approved in an issue, linked above.
 - [ ] I updated `docs/api.md` or `docs/data-model.md` if the API or the data changed.
 - [ ] I added a line under `[Unreleased]` in `CHANGELOG.md`.
